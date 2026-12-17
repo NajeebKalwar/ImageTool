@@ -192,3 +192,44 @@ export function compositeMaskToRgba(
 
   return result;
 }
+
+// Pull uncertain mask pixels toward nearby pixels of the same color, only
+// where both a strong image edge and a matte transition are present.
+export function alignMaskEdges(mask: Uint8ClampedArray, rgba: Uint8ClampedArray, width: number, height: number) {
+  const result = mask.slice();
+  for (let i = 0; i < mask.length; i++) {
+    const alpha = mask[i];
+    if (alpha === 0 || alpha === 255 || !rgba[4*i+3]) continue;
+    const x = i % width;
+    const y = Math.floor(i / width);
+    let sum = 0, count = 0, acrossEdge = false;
+    for (let yy = Math.max(0, y-1); yy <= Math.min(height-1, y+1); yy++) {
+      for (let xx = Math.max(0, x-1); xx <= Math.min(width-1, x+1); xx++) {
+        const j = yy * width + xx;
+        if (i === j || !rgba[4*j+3]) continue;
+        const distance = Math.abs(rgba[4*i] - rgba[4*j])
+          + Math.abs(rgba[4*i+1] - rgba[4*j+1])
+          + Math.abs(rgba[4*i+2] - rgba[4*j+2]);
+        if (distance > 120 && Math.abs(mask[j] - alpha) > 48) acrossEdge = true;
+        if (distance < 45) {
+          sum += mask[j];
+          count++;
+        }
+      }
+    }
+    if (acrossEdge && count) result[i] = (alpha + sum / count) / 2;
+  }
+  return result;
+}
+
+export function paintMaskLine(
+  mask: Uint8ClampedArray, width: number, height: number,
+  start: {x: number; y: number}, end: {x: number; y: number},
+  radius: number, mode: 'erase' | 'restore',
+) {
+  const dx = end.x - start.x, dy = end.y - start.y;
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / Math.max(1, radius / 2)));
+  for (let n = 1; n <= steps; n++) {
+    applyBrushStroke(mask, width, height, start.x + dx*n/steps, start.y + dy*n/steps, radius, mode);
+  }
+}

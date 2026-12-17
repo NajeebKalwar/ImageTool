@@ -260,6 +260,7 @@ export async function runUpscale(
   const outWidth = Math.round(width * effectiveScale);
   const outHeight = Math.round(height * effectiveScale);
   const finalPixels = stitchTiles(outWidth, outHeight, scaledTiles, overlap);
+  restoreUpscaledAlpha(pixels, width, height, effectiveScale, finalPixels);
 
   onProgress?.({
     stage: 'complete',
@@ -273,4 +274,28 @@ export async function runUpscale(
     scale: effectiveScale,
     durationMs: performance.now() - startTime,
   };
+}
+
+// Swin2SR predicts RGB only. Sample the source matte across tile boundaries.
+export function restoreUpscaledAlpha(
+  src: Uint8ClampedArray, width: number, height: number, scale: number, dst: Uint8ClampedArray,
+) {
+  let i = 3;
+  while (i < src.length && src[i] === 255) i += 4;
+  if (i >= src.length) return;
+  for (let y = 0; y < height * scale; y++) {
+    const sy = Math.max(0, (y + 0.5) / scale - 0.5);
+    const top = Math.floor(sy);
+    const bottom = Math.min(height - 1, top + 1);
+    const fy = sy - top;
+    for (let x = 0; x < width * scale; x++) {
+      const sx = Math.max(0, (x + 0.5) / scale - 0.5);
+      const left = Math.floor(sx);
+      const right = Math.min(width - 1, left + 1);
+      const fx = sx - left;
+      const a = src[(top * width + left) * 4 + 3] * (1 - fx) + src[(top * width + right) * 4 + 3] * fx;
+      const b = src[(bottom * width + left) * 4 + 3] * (1 - fx) + src[(bottom * width + right) * 4 + 3] * fx;
+      dst[(y * width * scale + x) * 4 + 3] = a * (1 - fy) + b * fy;
+    }
+  }
 }

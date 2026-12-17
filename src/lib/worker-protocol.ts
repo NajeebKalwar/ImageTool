@@ -67,6 +67,7 @@ export type RequestBody =
     }
   | {
       type: 'ai_remove_background';
+      backdrop?: 'auto' | number; // Optional source pixel index for color sampling
       modelId: string;
       width: number;
       height: number;

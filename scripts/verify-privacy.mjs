@@ -207,6 +207,9 @@ export function validateDistAssets(distDir) {
   for (const jsPath of jsFiles) {
     const js = readFileSync(jsPath, 'utf8');
     const rel = relative(distDir, jsPath);
+    if (js.includes('127.0.0.1:11434')) {
+      throw new Error('Development Ollama endpoint found in production bundle: ' + rel);
+    }
 
     for (const domain of DISALLOWED_TRACKING_DOMAINS) {
       if (js.includes(domain)) {
@@ -249,7 +252,16 @@ export function validateClientSourceCode(srcDir) {
 
     // Inspect fetch calls
     if (/\bfetch\s*\(/.test(code)) {
-      // The only allowed fetch is model weights download in model-cache.ts
+      // Development-only text presets. Production must contain no Ollama endpoint.
+      if (rel === join('lib', 'workflow', 'ollama.ts') &&
+          code.match(/\bfetch\s*\(/g)?.length === 1 &&
+          code.includes("if (!import.meta.env.DEV) throw new Error('Local development only');") &&
+          code.includes("fetch('http://127.0.0.1:11434/api/' + path, {") &&
+          code.includes("redirect: 'error'") &&
+          !/\b(File|Blob|ImageData|pixels|images|ArrayBuffer|FormData)\b/.test(code)) {
+        continue;
+      }
+      // Model weight downloads are read-only.
       if (!rel.includes('model-cache.ts')) {
         throw new Error(`Unauthorized fetch call detected in client source '${rel}'. Only local processing is permitted.`);
       }

@@ -87,7 +87,7 @@ describe('canvas-ops — calculateTargetDimensions', () => {
       fit: 'cover',
     });
     expect(dim.height).toBe(800);
-    expect(dim.width).toBe(1422); // 800 * (1920/1080)
+    expect(dim.width).toBe(800);
   });
 
   it('calculates fill mode (exact dimensions)', () => {

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getPipeline, clearPipelineCache } from './pipeline-cache';
+import { detectWorkerBackend } from './device';
 import { ModelLoadError } from '../errors';
 
 // Partial mock for @huggingface/transformers preserving env and mocking pipeline
@@ -22,8 +23,9 @@ vi.mock(import('@huggingface/transformers'), async (importOriginal) => {
 });
 
 // Mock detectWorkerBackend
-vi.mock('./device', () => {
+vi.mock('./device', async (importOriginal) => {
   return {
+    ...await importOriginal<typeof import('./device')>(),
     detectWorkerBackend: vi.fn().mockResolvedValue({
       backend: 'wasm',
       hasWebGPU: false,
@@ -57,6 +59,16 @@ describe('Pipeline Cache', () => {
     expect(entry2).toBe(entry1); // Identical cached reference in memory
   });
 
+  it('uses FP16 on WASM for portraits even when WebGPU is available', async () => {
+    vi.mocked(detectWorkerBackend).mockResolvedValueOnce({
+      backend: 'webgpu', hasWebGPU: true, hasWasm: true, maxStorageBuffersPerShaderStage: 16,
+    });
+    const entry = await getPipeline('modnet');
+    expect(entry.instance.options).toMatchObject({ device: 'wasm', dtype: 'fp16' });
+    expect(entry.backend).toBe('wasm');
+    expect(entry.dtype).toBe('fp16');
+  });
+
   it('clears memory cache when clearPipelineCache is called', async () => {
     const entry1 = await getPipeline('modnet');
     clearPipelineCache();
@@ -65,4 +77,19 @@ describe('Pipeline Cache', () => {
     expect(entry2.modelId).toBe('modnet');
     expect(entry2).not.toBe(entry1); // Re-instantiated because cache was cleared
   });
+});
+
+it.each([16, 17])('checks the BiRefNet shader budget before loading on a %i-buffer adapter', async limit => {
+  clearPipelineCache();
+  vi.mocked(detectWorkerBackend).mockResolvedValueOnce({
+    backend: 'webgpu', hasWebGPU: true, hasWasm: true, maxStorageBuffersPerShaderStage: limit,
+  });
+  const entry = await getPipeline('birefnet-lite');
+  expect(entry.backend).toBe('webgpu');
+  expect(entry.dtype).toBe('fp16');
+  const [provider] = entry.instance.options.session_options.executionProviders;
+  expect(provider.name).toBe('webgpu');
+  expect(provider.forceCpuNodeNames).toContain('/decoder/Split_32');
+  expect(provider.forceCpuNodeNames).toContain('/decoder/Concat_14');
+  expect(provider.forceCpuNodeNames.includes('/decoder/Concat_21')).toBe(limit < 17);
 });

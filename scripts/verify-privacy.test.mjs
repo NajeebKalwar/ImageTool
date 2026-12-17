@@ -171,3 +171,26 @@ describe('verifyPrivacy integration', () => {
     }
   });
 });
+
+it('rejects remote requests even in the local preset module', () => {
+  const { dir, cleanup } = createFixture();
+  try {
+    const workflow = join(dir, 'lib', 'workflow');
+    mkdirSync(workflow, { recursive: true });
+    writeFileSync(join(workflow, 'ollama.ts'), 'fetch("https://example.com/api/chat")');
+    assert.throws(() => validateClientSourceCode(dir), /Unauthorized fetch/);
+  } finally {
+    cleanup();
+  }
+});
+
+it('rejects development Ollama access in a production bundle', () => {
+  const { dir, cleanup } = createFixture();
+  try {
+    writeFileSync(join(dir, 'index.html'), `<html><head><meta http-equiv="Content-Security-Policy" content="${VALID_CSP}"></head></html>`);
+    writeFileSync(join(dir, 'client.js'), 'fetch("http://127.0.0.1:11434/api/tags")');
+    assert.throws(() => validateDistAssets(dir), /Ollama endpoint/);
+  } finally {
+    cleanup();
+  }
+});

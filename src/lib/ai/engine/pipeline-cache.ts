@@ -8,7 +8,7 @@
 import { pipeline } from '@huggingface/transformers';
 import '../transformers-env'; // Sets up R2 remoteHost, Cache API, and WASM paths
 import { getModelMetadata, type ModelMetadata } from '../registry';
-import { detectWorkerBackend, type WorkerExecutionBackend } from './device';
+import { decoderCpuNodes, detectWorkerBackend, type WorkerExecutionBackend } from './device';
 import { ModelLoadError } from '../errors';
 
 export interface ProgressPayload {
@@ -124,7 +124,10 @@ export async function getPipeline(
   evictLruPipeline();
 
   // 3. Detect hardware capability
-  const { backend: preferredBackend } = await detectWorkerBackend();
+  const caps = await detectWorkerBackend();
+  // MODNet FP16 can silently produce holes in portraits on WebGPU.
+  // Run the same weights on WASM. The Q8 variant also loses dark boundaries.
+  const preferredBackend = modelId === 'modnet' || forceBackend === 'wasm' ? 'wasm' : caps.backend;
 
   const progressCallback = (info: unknown) => {
     if (isCancelled?.()) {
@@ -139,11 +142,19 @@ export async function getPipeline(
   let usedBackend: WorkerExecutionBackend = preferredBackend;
 
   // 4. Attempt initialization on preferred backend (e.g. WebGPU)
-  if (preferredBackend === 'webgpu' && forceBackend !== 'wasm') {
+  if (preferredBackend === 'webgpu') {
     try {
       console.log(`[pipeline-cache] Initializing '${modelId}' on WebGPU (dtype: ${model.dtype.webgpu})...`);
       loadedInstance = await pipeline(model.pipeline as never, model.repo, {
         device: 'webgpu',
+        ...(modelId === 'birefnet-lite' && {
+          session_options: {
+            executionProviders: [{
+              name: 'webgpu',
+              forceCpuNodeNames: decoderCpuNodes(caps.maxStorageBuffersPerShaderStage),
+            }],
+          },
+        }),
         dtype: model.dtype.webgpu as never,
         progress_callback: progressCallback,
       });
@@ -164,6 +175,10 @@ export async function getPipeline(
       console.log(`[pipeline-cache] Initializing '${modelId}' on WASM (dtype: ${model.dtype.wasm})...`);
       loadedInstance = await pipeline(model.pipeline as never, model.repo, {
         device: 'wasm',
+        // Avoid retaining large intermediate BiRefNet tensors in the WASM heap.
+        ...(modelId === 'birefnet-lite' && {
+          session_options: { enableCpuMemArena: false, enableMemPattern: false },
+        }),
         dtype: model.dtype.wasm as never,
         progress_callback: progressCallback,
       });

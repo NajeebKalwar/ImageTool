@@ -32,6 +32,12 @@ Image bytes never leave the device. There are zero remote cloud uploads, no serv
 
 ---
 
+## Local background removal
+
+Auto checks the frame edges for a consistent background color and clears matching regions, including enclosed openings. Pick color lets you sample the original image. Choose AI only if the subject shares the background color. For grayscale products on a light studio background, Auto keeps the interior of closed outlines, including clear glass. The original background may remain visible through the glass. BiRefNet-lite handles general objects and graphics. MODNet FP16 handles portraits, hair and fur. The subject field selects a preset. It cannot identify a named object within the picture. Use Restore and Erase to correct the mask, or reprocess the original to replace edits.
+
+In the local Astro development server, **Optional Ollama assistant** can suggest a preset from text. Run Ollama with cloud features disabled (`OLLAMA_NO_CLOUD=1`) and an installed local chat model. Choose **Find local models**, select a model, then **Suggest preset**. Only the subject text and a fixed classification instruction go to the loopback service. Review the suggestion before replacing your text. The production build excludes this helper. No API key is needed.
+
 ## Technical Stack & Architecture
 
 - **Astro 7**: Static SEO shell, pre-rendered metadata, zero-drift JSON-LD (`WebApplication`, `HowTo`, `FAQPage`), and fail-closed robots/sitemap policies.

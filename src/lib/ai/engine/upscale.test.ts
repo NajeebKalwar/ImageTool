@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { runUpscale, padTile, cropTile } from './upscale';
+import { restoreUpscaledAlpha, runUpscale, padTile, cropTile } from './upscale';
 import { CancelledError, UnsupportedImageError } from '../errors';
 
 // Mock getPipeline
@@ -172,4 +172,10 @@ describe('Upscaler Engine (Tiled Super-Resolution)', () => {
       ).rejects.toThrow(CancelledError);
     });
   });
+});
+
+it('preserves a transparent cutout and interpolates its edge after RGB upscaling', () => {
+  const output = new Uint8ClampedArray(32).fill(255);
+  restoreUpscaledAlpha(new Uint8ClampedArray([0,0,0,0, 0,0,0,255]), 2, 1, 2, output);
+  expect([...output.filter((_, i) => i % 4 === 3)]).toEqual([0,64,191,255, 0,64,191,255]);
 });

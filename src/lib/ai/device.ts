@@ -9,6 +9,7 @@ import type { ExecutionBackend } from './registry';
 
 export interface DeviceCapabilities {
   hasWebGPU: boolean;
+  maxStorageBuffersPerShaderStage?: number;
   hasWasm: boolean;
   preferredBackend: ExecutionBackend;
   deviceMemoryGb?: number;
@@ -32,6 +33,7 @@ export async function detectDeviceCapabilities(): Promise<DeviceCapabilities> {
   const deviceMemoryGb = (nav as { deviceMemory?: number } | undefined)?.deviceMemory;
 
   let hasWebGPU = false;
+  let maxStorageBuffersPerShaderStage: number | undefined;
   let webGpuAdapterInfo: DeviceCapabilities['webGpuAdapterInfo'] = undefined;
 
   if (isBrowser && nav && 'gpu' in nav && nav.gpu) {
@@ -39,6 +41,7 @@ export async function detectDeviceCapabilities(): Promise<DeviceCapabilities> {
       const adapter = await nav.gpu.requestAdapter();
       if (adapter) {
         hasWebGPU = true;
+        maxStorageBuffersPerShaderStage = adapter.limits?.maxStorageBuffersPerShaderStage;
         if ('info' in adapter && adapter.info) {
           const info = adapter.info as { vendor?: string; architecture?: string; description?: string };
           webGpuAdapterInfo = {
@@ -58,6 +61,7 @@ export async function detectDeviceCapabilities(): Promise<DeviceCapabilities> {
 
   return {
     hasWebGPU,
+    maxStorageBuffersPerShaderStage,
     hasWasm,
     preferredBackend: hasWebGPU ? 'webgpu' : 'wasm',
     deviceMemoryGb,

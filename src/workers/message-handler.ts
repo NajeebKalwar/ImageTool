@@ -1,3 +1,6 @@
+import { studioMask } from '../lib/ai/studio-mask';
+import { backdropMask } from '../lib/ai/backdrop';
+import { compositeMaskToRgba } from '../lib/ai/mask-refinement';
 import {
   isSupportedFormat,
   normalizeQuality,
@@ -374,6 +377,29 @@ export async function handleMessage(
         if (activeCancellations.has(id)) {
           activeCancellations.delete(id);
           return fail(id, 'Operation cancelled');
+        }
+
+        const pick = record.backdrop;
+        if (pick !== undefined) {
+          if (pick !== 'auto' && (typeof pick !== 'number' || !Number.isInteger(pick) || pick < 0 || pick >= width*height)) {
+            return fail(id, 'Invalid background sample.');
+          }
+          const start = performance.now();
+          const source = new Uint8ClampedArray(pixels);
+          const studio = pick === 'auto' ? studioMask(source, width, height) : null;
+          const mask = studio ?? backdropMask(source, width, height, pick);
+          if (mask) {
+            const rgba = compositeMaskToRgba(source, mask, width, height);
+            return {
+              response: {
+                type: 'ai_result', id, modelId: studio ? 'studio' : 'backdrop', width, height,
+                pixels: rgba.buffer as ArrayBuffer, mask: mask.buffer,
+                durationMs: Math.round(performance.now() - start),
+              },
+              transfer: [rgba.buffer, mask.buffer],
+            };
+          }
+          if (pick !== 'auto') return fail(id, 'Pick a different background color or use the AI model.');
         }
 
         if (aiPipeline) {

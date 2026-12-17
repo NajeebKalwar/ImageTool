@@ -18,11 +18,11 @@ import type { SubjectCategory } from '../stores/bgremover.store';
 export const DEFAULT_BG_REMOVER_SYSTEM_PROMPT = `You are the ImageTool On-Device Background Removal Director.
 Your role is to translate the user's subject description and cutout goal into optimal local segmentation & mask refinement settings:
 1. Model Routing:
-   - Select 'birefnet-lite' for architecture, stone arches, pillars, buildings, monuments, vehicles, products, objects, fine hair, fur, or cluttered scenes.
-   - Select 'modnet' for human portraits, selfies, headshots, or flat stickers/logos.
+   - Select 'birefnet-lite' for architecture, stone arches, pillars, buildings, monuments, vehicles, products, objects, flat stickers/logos, or cluttered scenes.
+   - Select 'modnet' for human portraits, selfies, headshots, hair and fur.
 2. Mask Refinement:
-   - Crisp edges (logos, stickers, architecture, products): threshold 10-30%, edgeSoftness 0-1px.
-   - Soft edges (hair, fur, natural portraits): threshold 0-5%, edgeSoftness 1-3px.
+   - Crisp edges (logos, stickers, architecture, products): threshold 25-45%, edgeSoftness 0-1px.
+   - Soft edges (hair, fur, natural portraits): threshold 0-5%, edgeSoftness 0px unless explicitly requested.
 Privacy Constraint: Execute routing 100% locally in-browser; zero image pixels or prompts leave the device.`;
 
 export interface BackgroundPromptPlanInput {
@@ -65,8 +65,10 @@ export async function formatBackgroundRemoverMessages(
 const ARCHITECTURE_OBJECT_PATTERN =
   /\b(arch|arches|pillar|pillars|column|columns|building|buildings|monument|statue|temple|stone|sky|product|products|bottle|shoe|shoes|car|vehicle|furniture|chair|table|architecture|object|objects|landmark|bridge)\b/i;
 
+const HAIR_FUR_PATTERN = /\b(hair|curls?|curly|fur|pets?|cats?|dogs?|puppy|puppies|kitten|whiskers|fluffy)\b/i;
+
 const FINE_EDGE_PATTERN =
-  /\b(hair|fur|pet|pets|cat|dog|animal|lace|feather|feathers|tree|trees|leaves|flower|flowers|intricate|whiskers|fluffy)\b/i;
+  /\b(animal|lace|feather|feathers|tree|trees|leaves|flower|flowers|intricate)\b/i;
 
 const PORTRAIT_PATTERN =
   /\b(portrait|portraits|person|people|selfie|selfies|face|faces|human|man|woman|boy|girl|headshot|avatar|model)\b/i;
@@ -101,29 +103,33 @@ export async function planBackgroundRemovalFromPrompt({
 
   // 2. Analyze user prompt intent for subject routing
   if (userText) {
-    if (FINE_EDGE_PATTERN.test(userText)) {
+    if (HAIR_FUR_PATTERN.test(userText)) {
+      subjectCategory = 'fine-edge';
+      modelId = 'modnet';
+      reasons.push('Hair or fur detected -> MODNet FP16');
+    } else if (FINE_EDGE_PATTERN.test(userText)) {
       subjectCategory = 'fine-edge';
       modelId = 'birefnet-lite';
       threshold = 0;
-      edgeSoftness = 1;
-      reasons.push('Fine edges/hair/fur detected -> BiRefNet-lite');
+      edgeSoftness = 0;
+      reasons.push('Intricate object detected -> BiRefNet-lite');
     } else if (ARCHITECTURE_OBJECT_PATTERN.test(userText)) {
       subjectCategory = 'product';
       modelId = 'birefnet-lite';
-      threshold = 10;
+      threshold = 0;
       edgeSoftness = 0;
       reasons.push('Objects/architecture detected -> BiRefNet-lite');
     } else if (GRAPHIC_PATTERN.test(userText)) {
       subjectCategory = 'graphic';
-      modelId = 'modnet';
+      modelId = 'birefnet-lite';
       threshold = 25;
       edgeSoftness = 0;
-      reasons.push('Graphics/logos detected -> MODNet with crisp threshold');
+      reasons.push('Graphics/logos detected -> BiRefNet-lite with crisp threshold');
     } else if (PORTRAIT_PATTERN.test(userText)) {
       subjectCategory = 'portrait';
       modelId = 'modnet';
       threshold = 0;
-      edgeSoftness = 1;
+      edgeSoftness = 0;
       reasons.push('Portrait/person detected -> MODNet');
     }
   }
@@ -139,7 +145,7 @@ export async function planBackgroundRemovalFromPrompt({
 
   // 3. Parse refinement cues from user prompt or explicit system prompt numeric rules
   if (/\b(crisp|sharp|hard\s+edge|clean\s+fringe|no\s+halo)\b/i.test(userText)) {
-    threshold = Math.max(threshold, 20);
+    threshold = Math.max(threshold, 45);
     edgeSoftness = 0;
     reasons.push(`Crisp edge cue -> threshold ${threshold}%`);
   }

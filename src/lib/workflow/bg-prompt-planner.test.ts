@@ -28,7 +28,7 @@ describe('LangChain Background Remover System Prompt Planner', () => {
 
     expect(plan.modelId).toBe('birefnet-lite');
     expect(plan.subjectCategory).toBe('product');
-    expect(plan.threshold).toBe(10);
+    expect(plan.threshold).toBe(0);
     expect(plan.reasoning).toContain('BiRefNet-lite');
   });
 
@@ -63,4 +63,11 @@ describe('LangChain Background Remover System Prompt Planner', () => {
     expect(plan.threshold).toBe(35);
     expect(plan.edgeSoftness).toBe(3);
   });
+});
+
+it('uses an object model for logos and keeps hair unblurred by default', async () => {
+  const plan = (userPrompt: string) => planBackgroundRemovalFromPrompt({ systemPrompt: DEFAULT_BG_REMOVER_SYSTEM_PROMPT, userPrompt });
+  expect(await plan('logo')).toMatchObject({ modelId: 'birefnet-lite', threshold: 25 });
+  expect(await plan('fine hair')).toMatchObject({ modelId: 'modnet', threshold: 0, edgeSoftness: 0 });
+  expect(await plan('puppy on grass')).toMatchObject({ modelId: 'modnet', subjectCategory: 'fine-edge' });
 });

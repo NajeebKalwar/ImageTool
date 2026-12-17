@@ -1,3 +1,4 @@
+import LocalPreset from './LocalPreset';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import {
   useBackgroundRemoverStore,
@@ -5,7 +6,7 @@ import {
   type SubjectCategory,
   type BrushMode,
 } from '../lib/stores/bgremover.store';
-import { useWorkerClient } from '../lib/hooks/useWorkerClient';
+import { getWorkerClient, useWorkerClient } from '../lib/hooks/useWorkerClient';
 import { useImageFile } from '../lib/hooks/useImageFile';
 import { detectDeviceCapabilities, type DeviceCapabilities } from '../lib/ai/device';
 import { isModelCachedInBrowser } from '../lib/ai/browser-cache';
@@ -14,7 +15,7 @@ import { detectDeviceTier, TIER_LIMITS } from '../lib/ai/memory-policy';
 import {
   applyMaskThreshold,
   applyEdgeSoftness,
-  applyBrushStroke,
+  paintMaskLine,
   compositeMaskToRgba,
 } from '../lib/ai/mask-refinement';
 import {
@@ -45,10 +46,10 @@ const SUBJECT_OPTIONS: readonly SubjectGuidanceOption[] = [
   },
   {
     id: 'fine-edge',
-    title: 'Hair, Fur & Intricate',
-    recommendedModel: 'birefnet-lite',
-    badge: 'BiRefNet-lite',
-    description: 'Fine hair strands, pet fur & lace',
+    title: 'Hair & Fur',
+    recommendedModel: 'modnet',
+    badge: 'MODNet FP16',
+    description: 'Curls, fine hair strands and pet fur',
   },
   {
     id: 'portrait',
@@ -60,8 +61,8 @@ const SUBJECT_OPTIONS: readonly SubjectGuidanceOption[] = [
   {
     id: 'graphic',
     title: 'Logos & Graphics',
-    recommendedModel: 'modnet',
-    badge: 'MODNet Crisp',
+    recommendedModel: 'birefnet-lite',
+    badge: 'BiRefNet-lite',
     description: 'Stickers, badges & flat illustrations',
   },
 ] as const;
@@ -101,7 +102,9 @@ export default function BackgroundRemover() {
 
   const [deviceCaps, setDeviceCaps] = useState<DeviceCapabilities | null>(null);
   const [isCached, setIsCached] = useState<boolean>(false);
-  const [isDrawing, setIsDrawing] = useState<boolean>(false);
+  const stroke = useRef<{x: number; y: number; id: number} | null>(null);
+  const [backdrop, setBackdrop] = useState<'auto' | number | undefined>('auto');
+  const [picking, setPicking] = useState(false);
   const [showSystemPrompt, setShowSystemPrompt] = useState<boolean>(false);
 
   const workerClient = useWorkerClient();
@@ -116,12 +119,22 @@ export default function BackgroundRemover() {
   const { dropZoneProps, fileInputProps, openFileDialog, error: fileError } = useImageFile(
     (info) => {
       setSource(info);
+      setPicking(false);
+      setBackdrop(subjectCategory === 'portrait' || subjectCategory === 'fine-edge' ? undefined : 'auto');
+      setPromptPlanNote(null);
     },
   );
 
   useEffect(() => {
     detectDeviceCapabilities()
-      .then(setDeviceCaps)
+      .then((caps) => {
+        setDeviceCaps(caps);
+        const current = useBackgroundRemoverStore.getState();
+        if (current.subjectCategory === 'auto' && !current.userPrompt &&
+            (caps.maxStorageBuffersPerShaderStage ?? 0) < 17) {
+          setModelId('modnet');
+        }
+      })
       .catch(() => {
         setDeviceCaps({
           hasWebGPU: false,
@@ -136,14 +149,19 @@ export default function BackgroundRemover() {
     const selectedMeta = MODELS.find((m) => m.id === selectedModelId);
     if (!selectedMeta) return;
 
-    isModelCachedInBrowser(selectedMeta.repo)
+    const weights = selectedModelId === 'modnet' || deviceCaps?.hasWebGPU
+      ? 'onnx/model_fp16.onnx' : 'onnx/model.onnx';
+    isModelCachedInBrowser(selectedMeta.repo, ['config.json', 'preprocessor_config.json', weights])
       .then(setIsCached)
       .catch(() => setIsCached(false));
-  }, [selectedModelId]);
+  }, [selectedModelId, deviceCaps]);
 
   const handleSelectSubject = (opt: SubjectGuidanceOption) => {
+    setPicking(false);
+    setBackdrop(opt.id === 'portrait' || opt.id === 'fine-edge' ? undefined : 'auto');
     setSubjectCategory(opt.id);
     setModelId(opt.recommendedModel);
+    setRefinement({ threshold: opt.id === 'graphic' ? 25 : 0, edgeSoftness: 0 });
     setPromptPlanNote(null);
   };
 
@@ -165,7 +183,7 @@ export default function BackgroundRemover() {
   };
 
   const renderRefinedOutput = useCallback(
-    async (overrideSettings?: { threshold?: number; edgeSoftness?: number }) => {
+    (overrideSettings?: { threshold?: number; edgeSoftness?: number }) => {
       if (!sourcePixelsRef.current || !workingMaskRef.current || !result || !canvasRef.current) {
         return;
       }
@@ -188,20 +206,8 @@ export default function BackgroundRemover() {
       canvas.width = width;
       canvas.height = height;
       ctx.putImageData(imgData, 0, 0);
-
-      canvas.toBlob((blob) => {
-        if (blob) {
-          const newUrl = URL.createObjectURL(blob);
-          setResult({
-            ...result,
-            blob,
-            url: newUrl,
-            mask: currentMask,
-          });
-        }
-      }, 'image/png');
     },
-    [result, refinement.threshold, refinement.edgeSoftness, setResult],
+    [result, refinement.threshold, refinement.edgeSoftness],
   );
 
   useEffect(() => {
@@ -225,7 +231,11 @@ export default function BackgroundRemover() {
       return;
     }
 
-    let activeModelId = selectedModelId;
+    // A quick upload can finish before adapter detection. Use the smaller
+    // model until the adapter confirms enough storage bindings.
+    let activeModelId: typeof selectedModelId = subjectCategory === 'auto' && (deviceCaps?.maxStorageBuffersPerShaderStage ?? 0) < 17
+      ? 'modnet' : selectedModelId;
+    let activeSubject = subjectCategory;
     let plannedThreshold = refinement.threshold;
     let plannedEdgeSoftness = refinement.edgeSoftness;
 
@@ -240,6 +250,7 @@ export default function BackgroundRemover() {
         fallbackSubjectCategory: subjectCategory,
       });
       activeModelId = plan.modelId;
+      activeSubject = plan.subjectCategory;
       plannedThreshold = plan.threshold;
       plannedEdgeSoftness = plan.edgeSoftness;
       if (plan.modelId !== selectedModelId) {
@@ -261,13 +272,14 @@ export default function BackgroundRemover() {
       stage: isCached ? 'initializing' : 'downloading',
       percent: 0,
       loadedBytes: 0,
-      totalBytes: isCached ? 0 : (selectedMeta?.approxDownloadBytes.webgpu ?? 0),
+      totalBytes: isCached ? 0 : (selectedMeta?.approxDownloadBytes[deviceCaps?.preferredBackend ?? 'wasm'] ?? 0),
     });
 
     try {
       const img = new Image();
       img.src = source.previewUrl;
       await img.decode();
+      if (controller.signal.aborted) return;
 
       const scratchCanvas = document.createElement('canvas');
       scratchCanvas.width = source.width;
@@ -297,18 +309,20 @@ export default function BackgroundRemover() {
               totalBytes: p.totalBytes,
             });
           },
+          hasCustomPrompt && backdrop === 'auto' && (activeSubject === 'portrait' || activeSubject === 'fine-edge')
+            ? undefined : backdrop,
         );
       } catch (workerErr) {
-        if (activeModelId === 'birefnet-lite' && !controller.signal.aborted) {
+        if (activeModelId === 'birefnet-lite' && typeof backdrop !== 'number' && !controller.signal.aborted) {
           console.warn('[BackgroundRemover] BiRefNet-lite failed. Falling back to MODNet...', workerErr);
-          setModelId('modnet');
-          setPromptPlanNote(
-            'Fallback notice: BiRefNet-lite failed on this device, so MODNet was used instead (portrait-focused; use the Restore/Erase brush below if object edges need touch-ups).',
-          );
+          setPromptPlanNote('Retrying with the lighter portrait model...');
           setProgress({ stage: 'initializing', percent: 20 });
 
           const retryImageData = scratchCtx.getImageData(0, 0, source.width, source.height);
-          res = await workerClient.removeBackground(
+          // ONNX can retain a failed GPU session or exhausted WASM heap across
+          // models. Recreate the idle worker before attempting the smaller model.
+          if (workerClient.pendingCount === 0) workerClient.terminate();
+          res = await getWorkerClient().removeBackground(
             'modnet',
             source.width,
             source.height,
@@ -328,6 +342,14 @@ export default function BackgroundRemover() {
         }
       }
 
+      if (controller.signal.aborted) return;
+      if (res.modelId === 'studio') {
+        setPromptPlanNote('Kept the product outlines and their interiors against a neutral studio background.');
+      } else if (res.modelId === 'backdrop') {
+        setPromptPlanNote(typeof backdrop === 'number'
+          ? 'Removed the sampled color, including matching areas inside openings.'
+          : 'Detected a consistent background and removed matching colors across the image.');
+      }
       if (res.modelId && res.modelId !== activeModelId && res.modelId === 'modnet') {
         setModelId('modnet');
         setPromptPlanNote(
@@ -336,13 +358,9 @@ export default function BackgroundRemover() {
       }
 
       let initialDisplayPixels: Uint8ClampedArray = new Uint8ClampedArray(res.pixels);
-      let initialDisplayMask: Uint8ClampedArray | undefined = res.mask
-        ? new Uint8ClampedArray(res.mask)
-        : undefined;
-
       if (res.mask) {
         const maskArr = new Uint8ClampedArray(res.mask);
-        baseMaskRef.current = new Uint8ClampedArray(maskArr);
+        baseMaskRef.current = maskArr;
         workingMaskRef.current = new Uint8ClampedArray(maskArr);
 
         if (plannedThreshold > 0 || plannedEdgeSoftness > 0) {
@@ -350,7 +368,6 @@ export default function BackgroundRemover() {
           if (plannedEdgeSoftness > 0) {
             adjustedMask = applyEdgeSoftness(adjustedMask, res.width, res.height, plannedEdgeSoftness);
           }
-          initialDisplayMask = adjustedMask;
           if (sourcePixelsRef.current) {
             initialDisplayPixels = new Uint8ClampedArray(
               compositeMaskToRgba(sourcePixelsRef.current, adjustedMask, res.width, res.height),
@@ -368,36 +385,30 @@ export default function BackgroundRemover() {
       const outImageData = new ImageData(initialDisplayPixels as any, res.width, res.height);
       outCtx.putImageData(outImageData, 0, 0);
 
-      const blob = await new Promise<Blob | null>((resolve) =>
-        outCanvas.toBlob(resolve, 'image/png'),
-      );
-      if (!blob) throw new Error('Failed to create PNG output blob.');
-
-      const url = URL.createObjectURL(blob);
       setResult({
-        blob,
-        url,
         width: res.width,
         height: res.height,
-        mask: initialDisplayMask,
         durationMs: res.durationMs,
       });
 
-      setIsCached(true);
+      if (res.modelId !== 'backdrop' && res.modelId !== 'studio') setIsCached(true);
       setRefinement({
         threshold: plannedThreshold,
         edgeSoftness: plannedEdgeSoftness,
         brushMode: 'none',
       });
     } catch (err) {
+      if (controller.signal.aborted) return;
       if (err instanceof Error && err.message === 'Operation cancelled') {
         setStatus('idle');
         return;
       }
       setError(err instanceof Error ? err.message : 'Background removal failed.');
     } finally {
-      isProcessingRef.current = false;
-      abortControllerRef.current = null;
+      if (abortControllerRef.current === controller) {
+        isProcessingRef.current = false;
+        abortControllerRef.current = null;
+      }
     }
   };
 
@@ -411,45 +422,18 @@ export default function BackgroundRemover() {
     setProgress({ stage: 'idle', percent: 0 });
   };
 
-  const handleCanvasMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (refinement.brushMode === 'none' || !workingMaskRef.current || !result) return;
-    setIsDrawing(true);
-    applyBrushAtEvent(e);
-  };
-
-  const handleCanvasMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (!isDrawing || refinement.brushMode === 'none' || !workingMaskRef.current || !result) return;
-    applyBrushAtEvent(e);
-  };
-
-  const handleCanvasMouseUp = () => {
-    if (isDrawing) {
-      setIsDrawing(false);
-      renderRefinedOutput();
-    }
-  };
-
-  const applyBrushAtEvent = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (!canvasRef.current || !workingMaskRef.current || !result || refinement.brushMode === 'none') {
-      return;
-    }
-    const canvas = canvasRef.current;
+  const paint = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!workingMaskRef.current || !result || refinement.brushMode === 'none') return;
+    const canvas = e.currentTarget;
     const rect = canvas.getBoundingClientRect();
-    const scaleX = result.width / rect.width;
-    const scaleY = result.height / rect.height;
-
-    const x = (e.clientX - rect.left) * scaleX;
-    const y = (e.clientY - rect.top) * scaleY;
-
-    applyBrushStroke(
-      workingMaskRef.current,
-      result.width,
-      result.height,
-      x,
-      y,
-      refinement.brushSize,
-      refinement.brushMode,
-    );
+    const point = {
+      id: e.pointerId,
+      x: Math.min(result.width - 1, Math.max(0, (e.clientX - rect.left) * result.width / rect.width)),
+      y: Math.min(result.height - 1, Math.max(0, (e.clientY - rect.top) * result.height / rect.height)),
+    };
+    paintMaskLine(workingMaskRef.current, result.width, result.height, stroke.current ?? point,
+      point, refinement.brushSize, refinement.brushMode);
+    stroke.current = point;
 
     const ctx = canvas.getContext('2d');
     if (ctx && sourcePixelsRef.current) {
@@ -475,17 +459,20 @@ export default function BackgroundRemover() {
     }
   };
 
+  // Encode the current canvas so rapid edits cannot export an older preview.
   const handleDownload = () => {
     if (!result || !source) return;
     const baseName = source.file.name.replace(/\.[^/.]+$/, '');
     const filename = `${baseName}-no-bg.png`;
 
-    const a = document.createElement('a');
-    a.href = result.url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    canvasRef.current?.toBlob((blob) => {
+      if (!blob) return setError('Could not encode the edited PNG.');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    }, 'image/png');
   };
 
   const isWorking = status === 'loading-model' || status === 'processing';
@@ -627,7 +614,16 @@ export default function BackgroundRemover() {
                       <img
                         src={source.previewUrl}
                         alt="Original input"
-                        className="max-w-full max-h-full object-contain"
+                        onClick={(e) => {
+                          if (!picking || isWorking) return;
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          const x = Math.min(source.width - 1, Math.floor((e.clientX - rect.left) * source.width / rect.width));
+                          const y = Math.min(source.height - 1, Math.floor((e.clientY - rect.top) * source.height / rect.height));
+                          setBackdrop(y * source.width + x);
+                          setPicking(false);
+                          setPromptPlanNote(null);
+                        }}
+                        className={`max-w-full max-h-full object-contain ${picking ? 'cursor-crosshair' : ''}`}
                       />
                     </div>
                     <p className="text-[11px] text-slate-500 text-center mt-1.5 font-medium">Original</p>
@@ -649,16 +645,26 @@ export default function BackgroundRemover() {
                     >
                       <canvas
                         ref={canvasRef}
-                        onMouseDown={handleCanvasMouseDown}
-                        onMouseMove={handleCanvasMouseMove}
-                        onMouseUp={handleCanvasMouseUp}
-                        onMouseLeave={handleCanvasMouseUp}
+                        style={{ touchAction: refinement.brushMode === 'none' ? 'auto' : 'none' }}
+                        onPointerDown={(e) => {
+                          if (refinement.brushMode === 'none' || !e.isPrimary || e.button !== 0) return;
+                          e.currentTarget.setPointerCapture(e.pointerId);
+                          paint(e);
+                        }}
+                        onPointerMove={(e) => {
+                          if (stroke.current?.id === e.pointerId) paint(e);
+                        }}
+                        onLostPointerCapture={(e) => {
+                          if (stroke.current?.id !== e.pointerId) return;
+                          stroke.current = null;
+                          renderRefinedOutput();
+                        }}
                         className={`max-w-full max-h-full object-contain ${
-                          result ? 'block' : 'hidden'
+                          result && !isWorking ? 'block' : 'hidden'
                         } ${refinement.brushMode !== 'none' ? 'cursor-crosshair' : 'cursor-default'}`}
                       />
 
-                      {!result && isWorking && (
+                      {isWorking && (
                         <div className="w-full h-full flex flex-col items-center justify-center p-4 space-y-3 bg-white/90 backdrop-blur-xs">
                           <div className="w-8 h-8 border-[3px] border-blue-600 border-t-transparent rounded-full animate-spin" />
                           <div className="text-center space-y-1">
@@ -718,8 +724,35 @@ export default function BackgroundRemover() {
                 </div>
               </div>
 
+              <div className="rounded-lg border border-slate-200 bg-white p-3 space-y-2">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="font-semibold text-slate-800">Background</span>
+                  {(['Auto', 'Pick color', 'AI only'] as const).map(label => {
+                    const selected = label === 'Pick color' ? picking || typeof backdrop === 'number'
+                      : !picking && (label === 'Auto' ? backdrop === 'auto' : backdrop === undefined);
+                    return (
+                      <button key={label} type="button" disabled={isWorking} aria-pressed={selected}
+                        onClick={() => {
+                          setPicking(label === 'Pick color' && !picking);
+                          if (label !== 'Pick color') setBackdrop(label === 'Auto' ? 'auto' : undefined);
+                          setPromptPlanNote(null);
+                        }}
+                        className={`rounded-md border px-3 py-1.5 font-medium ${selected ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-slate-200 text-slate-700'}`}>
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p role="status" className="text-xs text-slate-600">
+                  {picking ? 'Click the background in the original image above.'
+                    : typeof backdrop === 'number' ? 'Color sampled. Run removal to clear matching areas across the image.'
+                    : backdrop === undefined ? 'Use the selected AI model without color matching.'
+                    : 'Auto checks for a consistent background before running AI. Use AI only when the subject and background share colors.'}
+                </p>
+              </div>
+
               {/* Refine Mask Card (Shown after inference) */}
-              {result && (
+              {result && !isWorking && (
                 <div className="bg-[#f8f9fc] border border-slate-200/90 rounded-xl p-4 shadow-2xs space-y-4">
                   <div className="flex items-center justify-between gap-2">
                     <div>
@@ -825,7 +858,7 @@ export default function BackgroundRemover() {
             <h2 className="text-base font-bold text-slate-900">Choose model &amp; subject</h2>
             {deviceCaps && (
               <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-700">
-                {deviceCaps.hasWebGPU ? '⚡ WebGPU' : '⚙️ WASM'}
+                {deviceCaps.hasWebGPU && selectedModelId === 'birefnet-lite' ? 'WebGPU + CPU' : 'CPU (WASM)'}
               </span>
             )}
           </div>
@@ -835,7 +868,7 @@ export default function BackgroundRemover() {
             <span className="text-xs font-medium text-slate-500 block">AI Segmentation Model</span>
             <button
               type="button"
-              onClick={() => setModelId('birefnet-lite')}
+              onClick={() => handleSelectSubject(SUBJECT_OPTIONS.find(opt => opt.id === 'product')!)}
               disabled={isWorking}
               className={`w-full px-3.5 py-2.5 rounded-lg text-left text-xs transition-all flex items-center justify-between ${
                 selectedModelId === 'birefnet-lite'
@@ -844,11 +877,11 @@ export default function BackgroundRemover() {
               }`}
             >
               <span>BiRefNet-lite (Objects, Hair, Arch)</span>
-              <span className="text-[11px] opacity-80 font-mono">~114 MB</span>
+              <span className="text-[11px] opacity-80 font-mono">{deviceCaps && !deviceCaps.hasWebGPU ? '~224 MB' : '~114 MB'}</span>
             </button>
             <button
               type="button"
-              onClick={() => setModelId('modnet')}
+              onClick={() => handleSelectSubject(SUBJECT_OPTIONS.find(opt => opt.id === 'portrait')!)}
               disabled={isWorking}
               className={`w-full px-3.5 py-2.5 rounded-lg text-left text-xs transition-all flex items-center justify-between ${
                 selectedModelId === 'modnet'
@@ -907,7 +940,7 @@ export default function BackgroundRemover() {
                 value={userPrompt}
                 onChange={(e) => setUserPrompt(e.target.value)}
                 disabled={isWorking}
-                placeholder="e.g. Keep stone arch, remove sky"
+                placeholder="e.g. Product with crisp edges"
                 className="flex-1 min-w-0 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-500"
               />
               <button
@@ -920,6 +953,10 @@ export default function BackgroundRemover() {
               </button>
             </div>
 
+            <p className="text-xs text-slate-500">Text selects a model and edge settings. Use Restore and Erase to choose specific objects.</p>
+            {import.meta.env.DEV && (
+              <LocalPreset prompt={userPrompt} disabled={isWorking} onChoose={setUserPrompt} />
+            )}
             {showSystemPrompt && (
               <div className="p-2.5 bg-white border border-slate-200 rounded-lg space-y-1.5">
                 <div className="flex items-center justify-between">
@@ -965,7 +1002,7 @@ export default function BackgroundRemover() {
               <button
                 type="button"
                 onClick={handleRemoveBackground}
-                disabled={!source || isWorking}
+                disabled={!source || isWorking || picking}
                 className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-2"
               >
                 {isWorking ? (
@@ -987,6 +1024,7 @@ export default function BackgroundRemover() {
               <div className="space-y-2">
                 <button
                   type="button"
+                  disabled={isWorking}
                   onClick={handleDownload}
                   className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition-colors shadow-xs flex items-center justify-center gap-2"
                 >
@@ -997,7 +1035,16 @@ export default function BackgroundRemover() {
                 </button>
                 <button
                   type="button"
+                  onClick={handleRemoveBackground}
+                  disabled={isWorking || picking}
+                  className="w-full py-2 text-xs font-semibold text-blue-700"
+                >
+                  Reprocess original and replace edits
+                </button>
+                <button
+                  type="button"
                   onClick={reset}
+                  disabled={isWorking}
                   className="w-full py-2 px-4 bg-white border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-semibold rounded-lg transition-colors"
                 >
                   Start Over

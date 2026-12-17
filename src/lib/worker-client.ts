@@ -216,9 +216,10 @@ export class ImageWorkerClient {
     pixels: ArrayBuffer,
     signal?: AbortSignal,
     onProgress?: ProgressCallback,
+    backdrop?: 'auto' | number,
   ): Promise<ReplyMap['ai_remove_background']> {
     return this.request(
-      { type: 'ai_remove_background', modelId, width, height, pixels },
+      { type: 'ai_remove_background', modelId, width, height, pixels, backdrop },
       [pixels],
       signal,
       onProgress,

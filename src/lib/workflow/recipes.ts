@@ -44,7 +44,7 @@ export const WORKFLOW_RECIPES: readonly WorkflowRecipe[] = [
     title: 'Social Avatar & Profile Pic',
     badge: 'Portrait Pack',
     description:
-      'Cuts out portrait with MODNet, softens hair edges, centers on 600×600 canvas, and exports transparent PNG.',
+      'Cuts out portrait with MODNet, preserves hair edges, centers on 600×600 canvas, and exports transparent PNG.',
     icon: '👤',
     steps: [
       {
@@ -53,13 +53,6 @@ export const WORKFLOW_RECIPES: readonly WorkflowRecipe[] = [
         name: 'Portrait Segmentation',
         description: 'Segment person using MODNet portrait matting',
         params: { modelId: 'modnet' },
-      },
-      {
-        id: 'refine-2',
-        tool: 'refine_mask',
-        name: 'Edge Feathering',
-        description: 'Apply 2px softness and 5% threshold to smooth hair borders',
-        params: { threshold: 5, edgeSoftness: 2 },
       },
       {
         id: 'resize-3',
@@ -120,8 +113,8 @@ export const WORKFLOW_RECIPES: readonly WorkflowRecipe[] = [
         id: 'bg-1',
         tool: 'remove_background',
         name: 'Artwork Matting',
-        description: 'Extract graphic shapes with MODNet',
-        params: { modelId: 'modnet' },
+        description: 'Extract graphic shapes with BiRefNet-lite',
+        params: { modelId: 'birefnet-lite' },
       },
       {
         id: 'refine-2',

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  alignMaskEdges, paintMaskLine,
   applyMaskThreshold,
   applyEdgeSoftness,
   applyBrushStroke,
@@ -72,4 +73,17 @@ describe('Mask Refinement Engine', () => {
       expect(result[7]).toBe(0);
     });
   });
+});
+
+it('uses color boundaries without hardening low-contrast soft mattes', () => {
+  const mask = new Uint8ClampedArray([0, 80, 180, 255]);
+  const pixels = new Uint8ClampedArray([0,0,0,255, 0,0,0,255, 255,255,255,255, 255,255,255,255]);
+  expect([...alignMaskEdges(mask, pixels, 4, 1)]).toEqual([0, 40, 218, 255]);
+  expect(alignMaskEdges(mask, pixels.fill(255), 4, 1)).toEqual(mask);
+});
+
+it('paints continuous strokes across sparse pointer events', () => {
+  const mask = new Uint8ClampedArray(50);
+  paintMaskLine(mask, 50, 1, {x:0,y:0}, {x:49,y:0}, 3, 'restore');
+  expect(mask.every(v => v === 255)).toBe(true);
 });

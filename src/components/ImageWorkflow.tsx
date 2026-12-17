@@ -131,7 +131,7 @@ export default function ImageWorkflow() {
       const mimeType = format === 'webp' ? 'image/webp' : format === 'jpeg' ? 'image/jpeg' : 'image/png';
 
       const blob = await new Promise<Blob | null>((resolve) =>
-        outCanvas.toBlob(resolve, mimeType),
+        outCanvas.toBlob(resolve, mimeType, Number(lastStep?.params?.quality ?? 85) / 100),
       );
       if (!blob) throw new Error('Failed to export final workflow Blob.');
 

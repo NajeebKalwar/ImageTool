@@ -18,7 +18,7 @@ export type ModelLicense = 'MIT' | 'Apache-2.0' | 'BSD-3-Clause' | 'BSD-2-Clause
 
 export type ExecutionBackend = 'webgpu' | 'wasm';
 export type WebGpuDtype = 'fp16' | 'fp32' | 'q8';
-export type WasmDtype = 'q8' | 'q4' | 'fp32';
+export type WasmDtype = 'fp16' | 'q8' | 'q4' | 'fp32';
 
 export interface ModelMetadata {
   id: string; // App ID, e.g. 'swin2sr-x4'
@@ -89,8 +89,8 @@ export const MODELS: readonly ModelMetadata[] = [
     repo: 'Xenova/modnet',
     task: 'background-removal',
     pipeline: 'background-removal',
-    dtype: { webgpu: 'fp16', wasm: 'q8' },
-    approxDownloadBytes: { webgpu: 12_984_781, wasm: 6_632_188 },
+    dtype: { webgpu: 'fp16', wasm: 'fp16' },
+    approxDownloadBytes: { webgpu: 12_984_781, wasm: 12_984_781 },
     license: 'Apache-2.0',
     licenseUrl: 'https://github.com/ZHKKKe/MODNet/blob/master/LICENSE',
     name: 'MODNet Fast Matting',

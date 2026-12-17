@@ -7,6 +7,7 @@
  */
 
 import { RawImage } from '@huggingface/transformers';
+import { alignMaskEdges } from '../mask-refinement';
 import { getPipeline } from './pipeline-cache';
 import { getModelMetadata, findModelForTask } from '../registry';
 import { CancelledError, ModelLoadError, UnsupportedImageError } from '../errors';
@@ -204,6 +205,11 @@ export async function removeBackground(
     output = await activePipeline(inputRaw);
   } catch (inferenceErr) {
     if (isCancelled?.()) throw new CancelledError();
+    // These failures persist across sessions in the same ONNX runtime.
+    // Let the caller restart the worker instead of allocating a second model.
+    if (/bad_alloc|out of memory|too many storage buffers|maxStorageBuffersPerShaderStage/i.test(String(inferenceErr))) {
+      throw inferenceErr;
+    }
     // WebGPU can initialize successfully and still fail when an operator exceeds
     // device shader limits. Retry this model on WASM, and use MODNet if that fails.
     console.warn(
@@ -212,6 +218,7 @@ export async function removeBackground(
     );
     fallbackOccurred = true;
     try {
+      if (activeBackend === 'wasm') throw inferenceErr;
       const fallbackEntry = await getPipeline(model.id, undefined, isCancelled, 'wasm');
       activePipeline = fallbackEntry.instance;
       activeBackend = 'wasm';
@@ -221,7 +228,7 @@ export async function removeBackground(
       if (isCancelled?.()) throw new CancelledError();
       if (model.id !== 'birefnet-lite') throw wasmErr;
       console.warn('[background] BiRefNet-lite failed on WASM; retrying with MODNet.', wasmErr);
-      const fallbackEntry = await getPipeline('modnet', undefined, isCancelled);
+      const fallbackEntry = await getPipeline('modnet', undefined, isCancelled, 'wasm');
       activePipeline = fallbackEntry.instance;
       activeBackend = fallbackEntry.backend;
       activeDtype = fallbackEntry.dtype;
@@ -248,8 +255,11 @@ export async function removeBackground(
   }
 
   // 6. Extract normalized 1-channel matte and composite in-place
-  const rawMask = extractMaskChannel(mask, width, height);
-  const finalPixels = compositeAlphaMask(sourcePixels, width, height, rawMask);
+  const predicted = extractMaskChannel(mask, width, height);
+  const rawMask = model.id === 'birefnet-lite'
+    ? alignMaskEdges(predicted, pixels, width, height)
+    : predicted;
+  const finalPixels = compositeAlphaMask(pixels, width, height, rawMask);
 
   // 7. Output quality verification: guard against all-transparent failure
   const pixelCount = width * height;

@@ -553,3 +553,18 @@ describe('ai operations — message handling', () => {
     }
   });
 });
+
+it('returns a transferable color mask while respecting existing transparency', async () => {
+  const pixels = new Uint8ClampedArray(64*64*4).fill(255);
+  for (let y=16; y<48; y++) for (let x=16; x<48; x++) pixels.set([20,40,80,130],(y*64+x)*4);
+  const request = { type: 'ai_remove_background', id: 79, modelId: 'modnet', width: 64, height: 64, pixels: pixels.buffer };
+  const { response, transfer } = await send({ ...request, backdrop: 'auto' });
+  expect(response.type).toBe('ai_result');
+  if (response.type !== 'ai_result') throw new Error('Expected a cutout');
+  expect(response.modelId).toBe('backdrop');
+  expect(transfer).toEqual([response.pixels, response.mask]);
+  const rgba = new Uint8ClampedArray(response.pixels);
+  expect(rgba[3]).toBe(0);
+  expect(rgba[(32*64+32)*4+3]).toBe(130);
+  expect((await send({ ...request, backdrop: 4096 })).response.type).toBe('error');
+});

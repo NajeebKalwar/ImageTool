@@ -76,13 +76,8 @@ export function calculateTargetDimensions(
       };
     }
 
-    case 'cover': {
-      const scale = Math.max(tw / srcWidth, th / srcHeight);
-      return {
-        width: Math.max(1, Math.round(srcWidth * scale)),
-        height: Math.max(1, Math.round(srcHeight * scale)),
-      };
-    }
+    case 'cover':
+      return { width: tw, height: th };
 
     case 'contain':
     default: {
@@ -158,14 +153,26 @@ export class BrowserCanvasEngine implements ImageEngine {
 
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(bitmap, 0, 0, width, height);
 
       const format: SupportedFormat = options.format && isSupportedFormat(options.format)
         ? options.format
         : 'image/png';
+      if (format === 'image/jpeg') {
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, width, height);
+      }
+      if (options.fit === 'cover' && options.width && options.height) {
+        const scale = Math.max(width / srcWidth, height / srcHeight);
+        const sw = width / scale;
+        const sh = height / scale;
+        ctx.drawImage(bitmap, (srcWidth - sw) / 2, (srcHeight - sh) / 2, sw, sh, 0, 0, width, height);
+      } else {
+        ctx.drawImage(bitmap, 0, 0, width, height);
+      }
       const quality = normalizeQuality(options.quality);
 
       const outputBlob = await canvas.convertToBlob({ type: format, quality });
+      if (outputBlob.type !== format) throw new Error('This browser cannot encode ' + format);
       const data = await outputBlob.arrayBuffer();
 
       return { data, width, height, format };

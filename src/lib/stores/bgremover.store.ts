@@ -21,11 +21,8 @@ export interface SourceImageMeta {
 }
 
 export interface BackgroundResultMeta {
-  blob: Blob;
-  url: string;
   width: number;
   height: number;
-  mask?: Uint8ClampedArray;
   durationMs: number;
 }
 
@@ -97,9 +94,6 @@ export const useBackgroundRemoverStore = create<BackgroundRemoverState>((set) =>
       if (state.source?.previewUrl) {
         URL.revokeObjectURL(state.source.previewUrl);
       }
-      if (state.result?.url) {
-        URL.revokeObjectURL(state.result.url);
-      }
       return {
         source,
         result: null,
@@ -131,13 +125,7 @@ export const useBackgroundRemoverStore = create<BackgroundRemoverState>((set) =>
       progress: { ...state.progress, ...progress },
     })),
 
-  setResult: (result) =>
-    set((state) => {
-      if (state.result?.url && state.result.url !== result?.url) {
-        URL.revokeObjectURL(state.result.url);
-      }
-      return { result, status: 'done', error: null };
-    }),
+  setResult: (result) => set({ result, status: 'done', error: null }),
 
   setRefinement: (settings) =>
     set((state) => ({
@@ -148,19 +136,21 @@ export const useBackgroundRemoverStore = create<BackgroundRemoverState>((set) =>
 
   setStatus: (status) => set({ status }),
 
-  setError: (error) => set({ error, status: 'error' }),
+  setError: (error) => set((state) => ({
+    error,
+    status: error ? 'error' : state.status === 'error' ? (state.result ? 'done' : 'idle') : state.status,
+  })),
 
   reset: () =>
     set((state) => {
       if (state.source?.previewUrl) {
         URL.revokeObjectURL(state.source.previewUrl);
       }
-      if (state.result?.url) {
-        URL.revokeObjectURL(state.result.url);
-      }
       return {
         status: 'idle',
         source: null,
+        subjectCategory: 'auto',
+        promptPlanNote: null,
         result: null,
         progress: { stage: 'idle', percent: 0 },
         refinement: { ...DEFAULT_REFINEMENT },

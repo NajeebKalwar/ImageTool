@@ -92,7 +92,10 @@ export const useUpscalerStore = create<UpscalerState>((set) => ({
 
   setStatus: (status) => set({ status }),
 
-  setError: (error) => set({ error, status: 'error' }),
+  setError: (error) => set((state) => ({
+    error,
+    status: error ? 'error' : state.status === 'error' ? (state.result ? 'done' : 'idle') : state.status,
+  })),
 
   reset: () =>
     set((state) => {
