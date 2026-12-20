@@ -41,7 +41,7 @@ export interface HowItWorksSection {
   privacyGuarantee: string;
 }
 
-export type ToolCategory = 'resize' | 'convert' | 'compress' | 'ai';
+export type ToolCategory = 'resize' | 'convert' | 'compress' | 'ai' | 'edit';
 
 export interface ToolDefinition {
   id: string;

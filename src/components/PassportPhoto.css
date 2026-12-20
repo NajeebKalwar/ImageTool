@@ -1,0 +1,191 @@
+.passport,
+.pp-controls,
+.pp-empty,
+.pp-fields,
+.pp-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.passport {
+  max-width: 850px;
+  margin: auto;
+  padding: clamp(14px, 3vw, 26px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--page);
+  box-shadow: 0 5px 26px #12203308;
+}
+.passport :is(select, button) {
+  display: block;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--page);
+  font-size: 1rem;
+  padding: 10px 14px;
+  min-width: 0;
+}
+.passport label,
+.passport button {
+  font-weight: 600;
+  font-size: 0.93rem;
+}
+.passport select {
+  width: 100%;
+  font-weight: 400;
+  margin-top: 6px;
+}
+.passport button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.passport button:enabled:hover {
+  border-color: var(--accent);
+}
+.passport .pp-primary {
+  background: #2754d7;
+  color: white;
+  border-color: transparent;
+}
+.passport p {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+.passport a {
+  font-size: 0.88rem;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pp-line,
+.pp-buttons,
+.pp-toggle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pp-buttons {
+  align-items: stretch;
+}
+.pp-buttons button {
+  flex: 1 1 auto;
+}
+.pp-info,
+.pp-preview {
+  border-radius: 14px;
+  padding: 14px;
+  background: var(--subtle);
+}
+.pp-info p {
+  margin-top: 6px;
+}
+.pp-empty {
+  border: 1.5px dashed #8ca6ed;
+  border-radius: 14px;
+  padding: 24px 12px;
+  text-align: center;
+  justify-items: center;
+  gap: 8px;
+}
+.pp-empty strong {
+  font-size: 1.08rem;
+}
+.passport .pp-foot {
+  text-align: center;
+  font-size: 0.8rem;
+}
+.pp-preview {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+.pp-frame {
+  position: relative;
+  box-shadow: 0 1px 12px #0a1a3530;
+}
+.pp-frame canvas,
+.pp-frame svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pp-frame svg {
+  fill: none;
+  stroke: white;
+  stroke-width: 0.53;
+  stroke-dasharray: 1.4 1.3;
+  filter: drop-shadow(0 1px 1px #0009);
+  pointer-events: none;
+}
+.pp-drag {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.pp-drag:active {
+  cursor: grabbing;
+}
+.pp-controls {
+  gap: 10px;
+  align-content: center;
+}
+.pp-controls input {
+  accent-color: var(--accent);
+}
+.pp-controls input[type='range'] {
+  width: 100%;
+  height: 40px;
+  cursor: pointer;
+  display: block;
+}
+.pp-toggle {
+  cursor: pointer;
+  min-height: 48px;
+}
+.pp-toggle input {
+  width: 20px;
+  height: 20px;
+}
+.passport .pp-warning,
+.passport [role='alert'] {
+  padding: 10px 12px;
+  border-left: 3px solid #ec9821;
+  background: var(--subtle);
+  color: var(--ink);
+}
+@media (min-width: 580px) {
+  .pp-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 740px) {
+  .pp-work {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+@media (max-width: 579px) {
+  .passport,
+  .pp-fields {
+    gap: 12px;
+  }
+  .pp-empty {
+    padding: 16px 10px;
+  }
+  .pp-empty svg {
+    height: 78px;
+  }
+  .pp-info {
+    padding: 12px;
+  }
+  .passport button {
+    padding-inline: 10px;
+  }
+}

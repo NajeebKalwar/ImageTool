@@ -1,0 +1,147 @@
+import type { ToolDefinition } from './schema';
+
+export const utilities = [
+  [
+    'word-to-pdf',
+    'Word to PDF',
+    'Turn a Word document into a PDF to share.',
+    'Documents|Convert|Popular',
+    'doc docx microsoft word',
+    'DOCX',
+    'PDF',
+    'Choose a DOCX file. Check the PDF before sending it. Substituted fonts can change line breaks.',
+  ],
+  [
+    'pdf-to-word',
+    'PDF to Word',
+    'Get editable text from PDF pages.',
+    'Documents|Convert|Popular',
+    'doc docx extract text scans',
+    'PDF',
+    'DOCX',
+    'Text is arranged in editable lines. Scans can use OCR. Pictures, complex layouts and tables are not reconstructed.',
+  ],
+  [
+    'image-to-text',
+    'Scan text (OCR)',
+    'Copy printed text from photos and PDFs.',
+    'Documents|Popular|AI tools',
+    'ocr copy text scanner screenshot receipt urdu arabic english',
+    'SCAN',
+    'TXT',
+    'Choose the printed language. Review names and numbers before copying text. Handwriting may be unreliable.',
+  ],
+  [
+    'ppt-to-pdf',
+    'PowerPoint to PDF',
+    'Save presentation slides as PDF pages.',
+    'Documents|Convert',
+    'ppt pptx powerpoint slide deck',
+    'PPTX',
+    'PDF',
+    'Choose a PPTX file. Hidden slides, animations and speaker notes are left out. Some fonts and graphics may change.',
+  ],
+  [
+    'pdf-to-ppt',
+    'PDF to PowerPoint',
+    'Use each PDF page as a slide.',
+    'Documents|Convert',
+    'ppt powerpoint pptx deck slides',
+    'PDF',
+    'PPTX',
+    'Each slide contains a page image. You can move or annotate the image in PowerPoint. The text inside it stays part of the image.',
+  ],
+  [
+    'merge-pdf',
+    'Merge PDFs',
+    'Put several PDFs together in order.',
+    'Documents|Batch',
+    'combine join files',
+    'PDFs',
+    'PDF',
+    'Add at least two PDFs and move them into order. Save a new file containing all the pages.',
+  ],
+  [
+    'split-pdf',
+    'Extract PDF pages',
+    'Save just the pages you need.',
+    'Documents',
+    'split cut rearrange reorder remove pdf',
+    'PDF',
+    '1–3',
+    'Enter page numbers and ranges in the order you want. Leave the field blank for all pages.',
+  ],
+  [
+    'pdf-to-image',
+    'PDF to image',
+    'Save pages as JPG or PNG pictures.',
+    'Documents|Convert|Batch',
+    'extract jpeg export zip',
+    'PDF',
+    'JPG',
+    'One page downloads as an image. Multiple pages download together in a ZIP file.',
+  ],
+  [
+    'compress-to-kb',
+    'Compress to KB',
+    'Fit a photo under a file size limit.',
+    'Popular|Optimize',
+    'reduce photo size 20kb 50kb 100kb 200kb form admission',
+    'JPG',
+    'KB',
+    'The tool adjusts JPEG quality and can reduce dimensions to meet the limit. Transparent areas become white. Check the pixel size if a form has a minimum.',
+  ],
+  [
+    'qr-code-generator',
+    'Make a QR code',
+    'Share a link or text as a QR image.',
+    'Popular|Convert',
+    'url qr code generator wifi link',
+    'URL',
+    'QR',
+    'Enter text or a complete link including https://. Check the code with your camera before sharing.',
+  ],
+] as const;
+export type UtilityId = (typeof utilities)[number][0];
+export const utilityTools = utilities.map(([id, headline, tagline, , , , , hint]): ToolDefinition => ({
+  id,
+  slug: '/' + id,
+  title: 'Free ' + headline + ' Online',
+  description: tagline + ' Work directly on your device without uploading your files.',
+  headline,
+  tagline,
+  category: 'convert',
+  applicationCategory: 'MultimediaApplication',
+  operatingSystem: 'Any (Web Browser)',
+  steps: [
+    {
+      title: id === 'qr-code-generator' ? 'Enter your content' : 'Choose your files',
+      description:
+        id === 'qr-code-generator'
+          ? 'Paste a link or enter a short message.'
+          : 'Select a file from your phone or computer.',
+    },
+    { title: 'Check the settings', description: hint },
+    {
+      title: 'Save a copy',
+      description: 'Review the result, then download or share it. The original stays unchanged.',
+    },
+  ],
+  features: [],
+  howItWorks: {
+    summary: tagline,
+    technicalDetails: hint,
+    privacyGuarantee: 'Processing runs in your browser. Only share a result when you are ready.',
+  },
+  faqs: [
+    {
+      question: 'Does this work on a phone?',
+      answer: 'Yes, in a recent browser. For large files, try fewer pages at a time and keep the tab open.',
+    },
+    {
+      question: 'Where are my files stored?',
+      answer:
+        'This tool keeps your work in browser memory until you leave or reset the page. Download the result before closing the tab.',
+    },
+  ],
+}));

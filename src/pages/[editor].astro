@@ -1,0 +1,23 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ToolPageContent from '../components/ToolPageContent.astro';
+import ImageEditor from '../components/ImageEditor';
+import UtilityEditor from '../components/UtilityEditor';
+import { utilityTools, utilities } from '../content/utilities';
+import { editors } from '../content/editors';
+import { generateToolJsonLd } from '../lib/json-ld';
+
+export function getStaticPaths() {
+  return [
+    ...editors.map(({kind,tool}) => ({params:{editor:tool.id},props:{kind,tool}})),
+    ...utilities.map(([utility,,,,,,,hint],i)=>({params:{editor:utility},props:{utility,hint,tool:utilityTools[i]}}))
+  ];
+}
+const props = Astro.props;
+const {tool} = props;
+---
+<Layout title={tool.title} description={tool.description} path={tool.slug} jsonLd={generateToolJsonLd(tool, Astro.site!)}>
+  <ToolPageContent tool={tool}>
+    {props.utility ? <UtilityEditor id={props.utility} hint={props.hint} client:load /> : <ImageEditor kind={props.kind} client:load />}
+  </ToolPageContent>
+</Layout>

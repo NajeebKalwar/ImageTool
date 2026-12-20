@@ -2,7 +2,7 @@
 
 **[Try the Cloudflare test build](https://imagetool.najeebullahwahab.workers.dev/)** · [Remove a background](https://imagetool.najeebullahwahab.workers.dev/background-remover) · [Watch the demo](testingvideo/BackgroundRemover.mp4) · [Run locally](#run-locally)
 
-ImageTool is a free browser toolkit for removing backgrounds, enlarging photos, resizing images, reducing file sizes and converting formats. **Your images stay on your device.** You can use all six tools without an account or API key.
+ImageTool includes 25 free browser tools for photos, documents, text recognition and everyday sharing. **Your files stay on your device.** No account or API key is required.
 
 The first time you use an AI tool, your browser downloads the model and runtime files. It can reuse cached files on later visits. Processing speed and the largest image you can open depend on your browser, GPU and available memory.
 
@@ -26,6 +26,59 @@ Each link opens the hosted Cloudflare build. It can differ from the code in your
 | [Image Compressor](https://imagetool.najeebullahwahab.workers.dev/image-compressor) | Compare original and output sizes while adjusting format and quality. | Start with Balanced at 80%. Check detailed areas before choosing Max Savings at 55%. |
 | [WebP Converter](https://imagetool.najeebullahwahab.workers.dev/webp-converter) | Convert multiple images between PNG, JPEG and WebP. Review each file's size and download individually or together. | Convert a photo and a transparent logo to WebP in one batch. JPEG cannot store transparency. |
 | [Image Workflow Studio](https://imagetool.najeebullahwahab.workers.dev/image-workflow) | Run several operations in sequence with a preset recipe. | Choose a recipe, review its steps and select **Run Recipe**. |
+
+### Phase 1 editing tools
+
+After [starting the local server](#run-locally), open the [editing tools](http://localhost:4321/#editing-tools). These links point to your local checkout. The hosted build may be older.
+
+| Tool | What to try |
+| --- | --- |
+| [Image Cropper](http://localhost:4321/image-cropper) | Drag a crop, enter pixel coordinates or choose a social media aspect ratio. |
+| [Rotate & Flip](http://localhost:4321/rotate-image) | Turn, mirror or straighten a photo. Save a PNG to preserve transparent corners. |
+| [Image Watermark](http://localhost:4321/image-watermark) | Position text or a transparent logo and adjust the size and opacity. |
+| [Image to PDF](http://localhost:4321/image-to-pdf) | Reorder scans and choose A4 or Letter. Each page contains a JPEG on white with no OCR. |
+| [Metadata Remover](http://localhost:4321/metadata-remover) | Export a fresh PNG without the original EXIF or GPS tags. Visible details remain. |
+| [Image Color Picker](http://localhost:4321/image-color-picker) | Sample pixels, copy HEX, RGB or HSL values and download up to eight dominant colors. |
+| [Image Blur](http://localhost:4321/blur-image) | Draw multiple rectangles. Use solid cover for sensitive text because blur may leave it readable. |
+| [Image Collage](http://localhost:4321/image-collage) | Arrange photos in a grid. Set the tile shape, spacing, border and background. |
+
+The editors accept still PNG, JPEG, WebP and AVIF images up to 50 MB and 25 megapixels each. PDF and collage accept up to 20 files. For collages, each input is sampled at up to 1,200 pixels on its longest side. PDF export reads the originals one at a time.
+
+### Phase 2 batch processing and export
+
+Open the [Batch Image Processor](http://localhost:4321/batch-image-processor) after starting the local server. Add still JPEG, PNG, WebP or AVIF files up to 50 MB and 25 megapixels each.
+
+1. Select one or more formats. WebP, JPEG and AVIF use the quality slider. JPEG fills transparency with white. PNG preserves transparency. ICO packages six square sizes from 16 to 256 px with transparent padding.
+2. Keep original dimensions, shrink to fit a bounding box or center crop to an exact size. ICO always uses the full source image.
+3. Optionally enter a series name such as `catalog` to produce `catalog-001.webp`, `catalog-002.webp` and so on. Duplicate names receive numeric suffixes.
+4. Select **Process batch**, then save individual files or download a ZIP. Failed files are listed separately. Stopping keeps completed outputs. Download them before changing the queue or settings.
+
+A dedicated worker processes one image at a time. The AVIF encoder loads from the site when needed. Completed exports stay in browser memory. For large collections, work in smaller batches. ZIP export accepts up to 2 GiB of output files. The [WebP Converter](http://localhost:4321/webp-converter) also supports ZIP downloads.
+
+### Phase 3 mobile directory
+
+The [tool directory](http://localhost:4321/) shows an example for each tool. Search by task or press `/` to focus search. On a phone, tap **Documents** or **More** for the other categories. Tap the heart to save a favorite. Recent lists the last eight tools opened on this browser. The directory saves only tool IDs and the theme preference on this device.
+
+The examples are illustrations. The file sizes in the compression card are examples, and the enlargement preview simulates the difference in sharpness. The background example uses a cutout made with ImageTool. Source photos are credited in [example image credits](docs/example-images.md).
+
+### Documents and everyday utilities
+
+Start the local server and open [Documents](http://localhost:4321/#documents). New tools accept files up to 50 MB each. Use smaller page ranges for long PDFs on phones. Download the result or use **Share** when your browser supports file sharing.
+
+| Tool | How it works |
+| --- | --- |
+| [Word to PDF](http://localhost:4321/word-to-pdf) | Convert DOCX with local fonts. Check page breaks and complex formatting. |
+| [PDF to Word](http://localhost:4321/pdf-to-word) | Create editable DOCX text. OCR runs on pages without a text layer. Layouts, images and tables are not reconstructed. |
+| [PowerPoint to PDF](http://localhost:4321/ppt-to-pdf) | Turn visible PPTX slides into PDF pages. Animations and speaker notes are omitted. |
+| [PDF to PowerPoint](http://localhost:4321/pdf-to-ppt) | Generate one image per slide in a PPTX. The page text is part of the image. |
+| [Scan text](http://localhost:4321/image-to-text) | Read printed English, Urdu or Arabic from a photo or PDF. Edit, copy or save the text. |
+| [Merge PDFs](http://localhost:4321/merge-pdf) | Combine multiple PDFs in the selected order. |
+| [Extract PDF pages](http://localhost:4321/split-pdf) | Save selected pages in a new PDF. For example, `4, 1-2` places page 4 first. |
+| [PDF to image](http://localhost:4321/pdf-to-image) | Save JPG or PNG pages individually or together in a ZIP. |
+| [Compress to KB](http://localhost:4321/compress-to-kb) | Choose a maximum size in decimal KB. The tool reduces JPEG quality and dimensions as needed. |
+| [QR code generator](http://localhost:4321/qr-code-generator) | Create a PNG from a link or a short message. |
+
+Save older DOC or PPT files in DOCX or PPTX format before conversion. Password-protected PDFs are unsupported. The build includes PDF.js resources and Tesseract language files under `/engines/`. These files load from the same site as needed. Keep this directory in the deployed build.
 
 ### Workflow recipes
 

@@ -8,10 +8,10 @@ interface Props {
 const { tool } = Astro.props;
 ---
 
-<main id="main-content" class="max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+<main id="main-content" class="max-w-5xl mx-auto px-3 sm:px-6 py-5 sm:py-12">
   {/* Tool Hero */}
-  <header class="mb-10 text-center max-w-2xl mx-auto">
-    <h1 class="text-3xl sm:text-5xl font-bold text-slate-900 tracking-tight mb-3">
+  <header class="mb-5 sm:mb-9 text-center max-w-2xl mx-auto">
+    <h1 class="text-[1.625rem] leading-tight sm:text-4xl font-bold text-slate-900 tracking-tight mb-2">
       {tool.headline}
     </h1>
     <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
@@ -23,7 +23,7 @@ const { tool } = Astro.props;
   <slot />
 
   {/* Structured Content Matching Clean Light Theme */}
-  <article class="mt-20 space-y-20 text-slate-700">
+  <article class="mt-10 sm:mt-16 space-y-12 text-slate-700">
     {/* How It Works (3-Column Step Cards) */}
     {tool.steps.length > 0 && (
       <section id="how-it-works" class="space-y-8">
@@ -57,13 +57,13 @@ const { tool } = Astro.props;
     )}
 
     {/* Our Features (Centered Icon Cards) */}
-    <section id="our-features" class="space-y-8">
+    <section id="our-features" class="hidden sm:block space-y-8">
       <div class="text-center max-w-xl mx-auto space-y-2">
         <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
           Our features
         </h2>
         <p class="text-sm text-slate-600">
-          No uploads. No waiting. Just fast, private processing.
+          Work on your files directly in your browser.
         </p>
       </div>
 
@@ -74,7 +74,7 @@ const { tool } = Astro.props;
               <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
             </svg>
           </div>
-          <h3 class="text-sm font-bold text-slate-900 mb-1">Instant processing</h3>
+          <h3 class="text-sm font-bold text-slate-900 mb-1">Local processing</h3>
           <p class="text-xs text-slate-600">No server uploads or remote queues.</p>
         </div>
 

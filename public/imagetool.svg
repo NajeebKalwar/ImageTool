@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>ImageTool</title>
+  <defs>
+    <linearGradient id="box" x2="0" y2="1">
+      <stop stop-color="#477BFF"/>
+      <stop offset="1" stop-color="#2448E9"/>
+    </linearGradient>
+  </defs>
+  <path d="M20 16v-5a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v5" stroke="#345DF6" stroke-width="6"/>
+  <rect x="1" y="14" width="62" height="46" rx="9" fill="url(#box)"/>
+  <path d="M1 27h62" stroke="#1C42CB" stroke-width="3"/>
+  <rect x="11" y="22" width="8" height="10" rx="2" fill="white"/>
+  <rect x="45" y="22" width="8" height="10" rx="2" fill="white"/>
+  <circle cx="37" cy="38" r="4.5" fill="#FFDA59"/>
+  <path d="m10 53 13-16a2.5 2.5 0 0 1 4 0l10 12 6-7a2.5 2.5 0 0 1 4 0l8 11H10Z" fill="white"/>
+</svg>

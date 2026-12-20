@@ -84,6 +84,11 @@ const jsonLdString = jsonLd ? JSON.stringify(jsonLd) : null;
 <html lang={siteConfig.language}>
   <head>
     <meta charset="UTF-8" />
+    <script is:inline>
+      try {
+        if (localStorage.getItem('imagetool.theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+      } catch {}
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       http-equiv="Content-Security-Policy"
@@ -92,6 +97,9 @@ const jsonLdString = jsonLd ? JSON.stringify(jsonLd) : null;
     <title>{fullTitle}</title>
     <meta name="description" content={pageDescription} />
     <link rel="canonical" href={canonicalUrl.href} />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64 128x128 256x256" />
+    <link rel="icon" href="/imagetool.svg" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <meta name="robots" content={robots} />
 
     {/* Open Graph */}

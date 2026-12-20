@@ -1,0 +1,154 @@
+---
+import type { ToolId } from '../content/directory';
+import {utilities} from '../content/utilities';
+import FileExample from './FileExample.astro';
+interface Props { id: ToolId }
+const { id } = Astro.props;
+const utility=utilities.find(row=>row[0]===id);
+const photo = (name:string) => '/images/tools/' + name + '.webp';
+const palette = ['#e89d18','#ffdf59','#e56873','#916b9f','#62862a'];
+---
+<svg viewBox="0 0 360 164" class="tool-example" aria-hidden="true" focusable="false" fill="none" xmlns="http://www.w3.org/2000/svg">
+ {utility&&<FileExample from={utility[5]} to={utility[6]} />}
+ {id==='passport-photo' && <>
+   <rect width="360" height="164" fill="#e1ecff"/>
+   <g transform="translate(68 11)">
+    <rect width="114" height="142" rx="6" fill="#fff"/>
+    <image href={photo('portrait')} x="8" y="8" width="98" height="126" preserveAspectRatio="xMidYMid slice"/>
+    <path d="M-7 12V-5H10m94 0h17v17m0 118v17h-17m-94 0H-7v-17" stroke="#2052a4" stroke-width="3"/>
+   </g>
+   <path d="M212 42h98m-90-7-8 7 8 7m82-14 8 7-8 7" stroke="#3465bc" stroke-width="2.5"/>
+   <text x="261" y="89" fill="#163872">35 × 45</text>
+   <text x="261" y="119" fill="#3465bc">mm</text>
+ </>}
+ {id==='background-remover' && <>
+  <defs>
+   <pattern id="tiles" width="24" height="24" patternUnits="userSpaceOnUse">
+    <rect width="24" height="24" fill="#fff"/><path fill="#e6e8ef" d="M0 0h12v12H0zm12 12h12v12H12z"/>
+   </pattern>
+   <clipPath id="before"><rect width="180" height="164"/></clipPath>
+  </defs>
+  <rect width="360" height="164" fill="url(#tiles)"/>
+  <rect width="180" height="164" fill="#ebcc39"/>
+  <image href={photo('subject')} x="57" width="246" height="217" preserveAspectRatio="none"/>
+  <g clip-path="url(#before)">
+   <image href={photo('portrait')} transform="translate(58 0) scale(-1 1)" width="246" height="217" preserveAspectRatio="none"/>
+   <image href={photo('portrait')} x="57" width="246" height="217" preserveAspectRatio="none"/>
+  </g>
+  <path d="M180 0v164" stroke="white" stroke-width="2"/>
+  <circle cx="180" cy="122" r="13" fill="white"/>
+  <path d="M177 118l-4 4 4 4m6-8 4 4-4 4" stroke="#202124" stroke-width="2" stroke-linecap="round"/>
+ </>}
+ {id==='image-compressor' && <>
+  <image href={photo('peaks')} width="360" height="164" preserveAspectRatio="xMidYMid slice"/>
+  <rect x="52" y="64" width="105" height="38" rx="10" fill="#fff"/>
+  <rect x="201" y="64" width="107" height="38" rx="10" fill="#c6ffdf"/>
+  <path d="M168 83h21m-8-8 8 8-8 8" stroke="white" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="104" y="89" fill="#171b26">2.4 MB</text>
+  <text x="255" y="89" fill="#045839">420 KB</text>
+ </>}
+ {id==='image-cropper' && <>
+  <defs><clipPath id="crop"><rect x="77" y="17" width="206" height="130"/></clipPath></defs>
+  <image href={photo('puppies')} width="360" height="164" preserveAspectRatio="xMidYMid slice"/>
+  <rect width="360" height="164" fill="#07130c" opacity=".52"/>
+  <image href={photo('puppies')} width="360" height="164" preserveAspectRatio="xMidYMid slice" clip-path="url(#crop)"/>
+  <path d="M146 17v130m68-130v130M77 60h206M77 104h206" stroke="white" opacity=".65"/>
+  <rect x="77" y="17" width="206" height="130" stroke="white" stroke-width="1.5"/>
+  <path d="M76 36V16h20m168 0h20v20m0 92v20h-20m-168 0H76v-20" stroke="white" stroke-width="5"/>
+ </>}
+ {id==='image-resizer' && <>
+  <rect width="360" height="164" fill="#dbeafe"/>
+  <image href={photo('beach')} x="77" y="20" width="206" height="124" preserveAspectRatio="xMidYMid slice"/>
+  <rect x="77" y="20" width="206" height="124" stroke="#3761d7" stroke-width="2"/>
+  {[77,283].map(x=>[20,144].map(y=><rect x={x-5} y={y-5} width="10" height="10" fill="#fff" stroke="#3761d7" stroke-width="2" rx="2"/>))}
+  <path d="M47 81h-23m8-8-8 8 8 8m281-8h23m-8-8 8 8-8 8" stroke="#3761d7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="115" y="105" width="130" height="30" rx="8" fill="#121d35" opacity=".86"/>
+  <text x="180" y="126" fill="white">1080 × 650</text>
+ </>}
+ {id==='webp-converter' && <>
+  <rect width="360" height="164" fill="#e9e3ff"/>
+  {[52,211].map((x,i)=><g transform={'translate('+x+',22)'}>
+   <rect width="97" height="120" rx="10" fill="white"/>
+   <image href={photo('aurora')} x="7" y="7" width="83" height="78" preserveAspectRatio="xMidYMid slice"/>
+   <text x="48.5" y="108" fill={i?'#06704e':'#5c37be'}>{i?'WebP':'JPG'}</text>
+  </g>)}
+  <path d="M166 82h27m-10-10 10 10-10 10" stroke="#7252d2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+ </>}
+ {id==='image-upscaler' && <>
+  <defs>
+   <clipPath id="detail"><rect x="180" width="180" height="164"/></clipPath>
+   <filter id="soft"><feGaussianBlur stdDeviation="3.3"/></filter>
+  </defs>
+  {[false,true].map(sharp=><image href={photo('tiger')} x="-6" y="-31" width="517" height="344" filter={sharp?undefined:'url(#soft)'} clip-path={sharp?'url(#detail)':undefined} />)}
+  <path d="M180 0v164" stroke="white" stroke-width="2"/>
+  {[14,288].map((x,i)=><g><rect x={x} y="120" width="58" height="31" rx="8" fill="#111c" /><text x={x+29} y="142" fill="white">{i?'4×':'1×'}</text></g>)}
+ </>}
+
+ {id==='image-to-pdf' && <>
+  <rect width="360" height="164" fill="#ffe3dc"/>
+  {['forest','coast','valley'].map((f,i)=><g transform={'translate('+(78+i*52)+',22) rotate('+(i-1)*11+' 49 60)'}>
+   <rect x="-1" y="-1" width="100" height="122" rx="6" fill="white" stroke="#e6c7bc"/>
+   <image href={photo(f)} x="8" y="8" width="82" height="80" preserveAspectRatio="xMidYMid slice"/>
+   <path d="M9 98h77M9 108h55" stroke="#c3c4c9" stroke-width="4"/>
+  </g>)}
+  <rect x="219" y="104" width="65" height="34" rx="7" fill="#de3237"/><text x="251" y="127" fill="white">PDF</text>
+ </>}
+ {id==='blur-image' && <>
+  <defs><clipPath id="redact"><rect x="119" y="12" width="122" height="112" rx="6"/></clipPath><filter id="blur-face"><feGaussianBlur stdDeviation="8"/></filter></defs>
+  <rect width="360" height="164" fill="#e9e6e1"/>
+  {[false,true].map(blur=><image href={photo('smile')} width="360" height="164" preserveAspectRatio="xMidYMid slice" filter={blur?'url(#blur-face)':undefined} clip-path={blur?'url(#redact)':undefined}/>)}
+  <rect x="119" y="12" width="122" height="112" rx="6" stroke="white" stroke-width="2" stroke-dasharray="6 4"/>
+ </>}
+ {id==='image-collage' && <>
+  <rect width="360" height="164" fill="white"/>
+  <image href={photo('interior')} width="158" height="164" preserveAspectRatio="xMidYMid slice"/>
+  <image href={photo('coast')} x="162" width="198" height="80" preserveAspectRatio="xMidYMid slice"/>
+  <image href={photo('palms')} x="162" y="84" width="198" height="80" preserveAspectRatio="xMidYMid slice"/>
+ </>}
+ {id==='image-watermark' && <>
+  <image href={photo('coast')} width="360" height="164" preserveAspectRatio="xMidYMid slice"/>
+  <text x="247" y="139" fill="white">© Studio</text>
+ </>}
+ {id==='rotate-image' && <>
+  <rect width="360" height="164" fill="#ffecd2"/>
+  {[false,true].map(turn=><g transform={turn?'translate(262 82)':'translate(98 82) rotate(-90)'}>
+   <rect x="-49" y="-62" width="98" height="124" rx="4" fill="white"/>
+   <image href={photo('forest')} x="-44" y="-57" width="88" height="114" preserveAspectRatio="xMidYMid slice"/>
+  </g>)}
+  <path d="M163 77a18 18 0 1 1 21 23m-11-21-11 1-2-11" stroke="#a95b25" stroke-width="3.5" stroke-linejoin="round"/>
+ </>}
+ {id==='image-color-picker' && <>
+  <image href={photo('flowers')} width="360" height="164" preserveAspectRatio="xMidYMid slice"/>
+  <rect x="78" y="100" width="204" height="48" rx="24" fill="white"/>
+  {palette.map((color,i)=><circle cx={102+i*39} cy="124" r="15.5" fill={color}/>)}
+ </>}
+ {id==='metadata-remover' && <>
+  <rect width="360" height="164" fill="#edeeee"/>
+  <image href={photo('camera')} width="193" height="164" preserveAspectRatio="xMidYMid slice"/>
+  <rect x="178" y="39" width="148" height="86" rx="12" fill="white"/>
+  <text x="252" y="73" fill="#272834">GPS • EXIF</text>
+  <path d="M198 66h108" stroke="#ec4754" stroke-width="3"/>
+  <path d="M201 92h100m-100 12h70" stroke="#d8dde5" stroke-width="5"/>
+ </>}
+ {id==='batch-image-processor' && <>
+  <rect width="360" height="164" fill="#d5efe9"/>
+  {['valley','peaks','aurora'].map((f,i)=><g transform={'translate('+(67+48*i)+',30) rotate('+(i-1)*7+' 56 52)'}>
+   <rect width="116" height="104" rx="6" fill="white"/>
+   <image href={photo(f)} x="6" y="6" width="104" height="92" preserveAspectRatio="xMidYMid slice"/>
+  </g>)}
+  <rect x="235" y="95" width="65" height="36" rx="8" fill="#136956"/><text x="268" y="119" fill="white">ZIP</text>
+ </>}
+ {id==='image-workflow' && <>
+  <rect width="360" height="164" fill="#e5e4fc"/>
+  {['portrait','subject','subject'].map((f,i)=><g>
+   <circle cx={58+i*122} cy="82" r="49" fill={['#ffe055','#fff','#85cce9'][i]}/>
+   <clipPath id={'avatar'+i}><circle cx={58+i*122} cy="82" r="47"/></clipPath>
+   <image href={photo(f)} x={4+i*122} y="35" width="108" height="95" clip-path={'url(#avatar'+i+')'}/>
+  </g>)}
+  <path d="M115 75l7 7-7 7m122-14 7 7-7 7" stroke="#5448bc" stroke-width="3"/>
+ </>}
+</svg>
+<style>
+ .tool-example {width:100%;display:block;aspect-ratio:360/164;overflow:hidden}
+ text {text-anchor:middle;font-size:18px;font-weight:700;letter-spacing:-.4px}
+</style>

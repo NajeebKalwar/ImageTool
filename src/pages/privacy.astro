@@ -28,10 +28,10 @@ import Layout from '../layouts/Layout.astro';
       <div class="space-y-4 text-sm leading-relaxed">
         <div>
           <h3 class="font-semibold text-blue-700 mb-1">
-            P-01: Zero Image Pixel Uploads
+            P-01: Local file processing
           </h3>
           <p class="text-slate-600">
-            When you select an image, its raw bytes are transferred directly into an isolated background Web Worker on your device. The image is decoded and processed in local memory. At no point are your image bytes or pixels ever transmitted across the internet.
+            ImageTool processes your photos, documents and scanned text in your browser. Opening a file does not upload it. If you choose Share, your device sends the result to the app you select.
           </p>
         </div>
 
@@ -83,7 +83,8 @@ import Layout from '../layouts/Layout.astro';
         Cookies and Local Storage
       </h2>
       <p>
-        <strong class="text-slate-900">Cookies:</strong> ImageTool uses no tracking cookies, marketing cookies, or profiling identifiers.
+        ImageTool stores your theme, favorite tools and up to eight recent tool names in this browser. These preferences contain no images or filenames. You can clear recent tools on the homepage.
+        ImageTool uses no tracking cookies, marketing cookies, or profiling identifiers.
       </p>
       <p>
         <strong class="text-slate-900">IndexedDB Cache:</strong> When you run an AI tool, open-source model weights are downloaded and stored in your browser's private Cache API / IndexedDB (<code class="text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded font-mono text-xs">transformers-cache</code>). This allows the tool to load instantly on subsequent visits without re-downloading files. You can clear this cache at any time via your browser settings.

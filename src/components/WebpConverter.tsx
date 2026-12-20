@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { ImageWorkerClient } from '../lib/worker-client';
+import { archive, saveFile, uniqueName } from '../lib/batch/download';
 import type { SupportedFormat } from '../lib/worker-protocol';
 
 interface ConvertedFile {
@@ -9,7 +10,7 @@ interface ConvertedFile {
   outputName: string;
   outputSize: number;
   format: SupportedFormat;
-  url: string;
+  blob: Blob;
   elapsedMs: number;
 }
 
@@ -31,6 +32,7 @@ export default function WebpConverter() {
   const [queuedFiles, setQueuedFiles] = useState<QueuedFile[]>([]);
   const [convertedFiles, setConvertedFiles] = useState<ConvertedFile[]>([]);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
+  const [packing, setPacking] = useState(false);
   const [progressMsg, setProgressMsg] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
 
@@ -53,13 +55,11 @@ export default function WebpConverter() {
         clientRef.current.terminate();
         clientRef.current = null;
       }
-      for (const item of convertedFiles) {
-        URL.revokeObjectURL(item.url);
-      }
     };
-  }, [convertedFiles]);
+  }, []);
 
   const handleSelectFiles = (files: FileList | File[]) => {
+    if (isProcessing || packing) return;
     const valid = Array.from(files).filter((f) => f.type.startsWith('image/'));
     if (valid.length === 0) {
       setError('Please select valid image files (PNG, JPEG, WebP, AVIF).');
@@ -83,25 +83,30 @@ export default function WebpConverter() {
 
     setIsProcessing(true);
     setError(null);
-    const client = getClient();
     const newResults: ConvertedFile[] = [];
-
+    const used = new Set(convertedFiles.map(item => item.outputName.toLowerCase()));
+    const failed: string[] = [];
     try {
+      const client = getClient();
       for (let i = 0; i < queuedFiles.length; i++) {
         const { file } = queuedFiles[i];
         setProgressMsg(`Converting ${i + 1} of ${queuedFiles.length}: ${file.name}…`);
         const startTime = performance.now();
 
-        const fileBuffer = await file.arrayBuffer();
-        const res = await client.convert(fileBuffer, targetFormat, quality / 100);
+        let res;
+        try {
+          res = await client.convert(await file.arrayBuffer(), targetFormat, quality / 100);
+        } catch {
+          failed.push(file.name);
+          continue;
+        }
 
         const blob = new Blob([res.data], { type: res.format });
-        const url = URL.createObjectURL(blob);
         const elapsed = Math.round(performance.now() - startTime);
 
         const ext = res.format === 'image/webp' ? 'webp' : res.format === 'image/jpeg' ? 'jpg' : 'png';
         const baseName = file.name.replace(/\.[^/.]+$/, '');
-        const outputName = `${baseName}.${ext}`;
+        const outputName = uniqueName(baseName, ext, used);
 
         newResults.push({
           id: `${file.name}-${Date.now()}-${i}`,
@@ -110,12 +115,13 @@ export default function WebpConverter() {
           outputName,
           outputSize: blob.size,
           format: res.format,
-          url,
+          blob,
           elapsedMs: elapsed,
         });
       }
 
       setConvertedFiles((prev) => [...newResults, ...prev]);
+      if (failed.length) setError('Could not convert ' + failed.join(', '));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Conversion failed.');
     } finally {
@@ -125,30 +131,31 @@ export default function WebpConverter() {
   };
 
   const downloadSingle = (item: ConvertedFile) => {
-    const a = document.createElement('a');
-    a.href = item.url;
-    a.download = item.outputName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    saveFile({ name: item.outputName, blob: item.blob });
   };
 
-  const downloadAll = () => {
-    for (const item of convertedFiles) {
-      downloadSingle(item);
+  const downloadAll = async () => {
+    setPacking(true);
+    try {
+      const files = convertedFiles.map(item => ({ name: item.outputName, blob: item.blob }));
+      saveFile({name: 'converted-images.zip', blob: await archive(files)});
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not create ZIP.');
+    } finally {
+      setPacking(false);
     }
   };
 
   const clearAll = () => {
-    for (const item of convertedFiles) {
-      URL.revokeObjectURL(item.url);
-    }
     setConvertedFiles([]);
     setQueuedFiles([]);
   };
 
   return (
     <div className="w-full max-w-5xl mx-auto space-y-5">
+      <a href="/batch-image-processor" className="block text-sm text-blue-700 hover:underline">
+        For resizing, renaming, AVIF or ICO export, open the Batch Image Processor →
+      </a>
       {error && (
         <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-sm flex items-start justify-between shadow-2xs">
           <span>{error}</span>
@@ -224,6 +231,7 @@ export default function WebpConverter() {
                 <button
                   type="button"
                   onClick={clearAll}
+                  disabled={isProcessing || packing}
                   className="text-xs font-medium text-slate-500 hover:text-rose-600 transition-colors"
                 >
                   Clear all
@@ -253,6 +261,7 @@ export default function WebpConverter() {
                     <button
                       type="button"
                       onClick={() => removeQueuedFile(item.id)}
+                      disabled={isProcessing || packing}
                       aria-label={`Remove ${item.file.name}`}
                       className="p-1.5 text-slate-400 hover:text-slate-700 transition-colors"
                     >
@@ -282,9 +291,10 @@ export default function WebpConverter() {
                 <button
                   type="button"
                   onClick={downloadAll}
+                  disabled={packing || isProcessing}
                   className="py-1.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 font-semibold text-xs text-white transition-colors"
                 >
-                  Download All ({convertedFiles.length})
+                  {packing ? 'Creating ZIP…' : 'Download ZIP (' + convertedFiles.length + ')'}
                 </button>
               </div>
 
@@ -373,7 +383,7 @@ export default function WebpConverter() {
           <button
             type="button"
             onClick={handleConvert}
-            disabled={queuedFiles.length === 0 || isProcessing}
+            disabled={queuedFiles.length === 0 || isProcessing || packing}
             className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg transition-colors shadow-xs"
           >
             {isProcessing ? 'Converting…' : 'Convert'}

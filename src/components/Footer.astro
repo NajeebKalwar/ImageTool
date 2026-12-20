@@ -1,10 +1,11 @@
 ---
 import { siteConfig } from '../site.config';
+import { editors } from '../content/editors';
 ---
 
-<footer class="mt-20 border-t border-slate-200/90 bg-white/80 text-slate-600 text-xs">
-  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-12 space-y-8">
-    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
+<footer class="mt-12 border-t border-slate-200/90 bg-white/80 text-slate-600 text-sm">
+  <div class="shell py-8 space-y-6">
+    <div class="hidden sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-8">
       {/* Brand & Mission */}
       <div class="space-y-3 sm:col-span-2 md:col-span-1">
         <div class="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -14,7 +15,7 @@ import { siteConfig } from '../site.config';
           </span>
         </div>
         <p class="text-slate-600 leading-relaxed">
-          Free, privacy-first image processing platform. All operations execute directly inside your browser with zero cloud image uploads.
+          Free photo tools that run on your device. Your photos stay in your browser.
         </p>
       </div>
 
@@ -49,6 +50,9 @@ import { siteConfig } from '../site.config';
         </h4>
         <ul class="space-y-2">
           <li>
+            <a href="/batch-image-processor" class="hover:text-blue-600 transition-colors">Batch Image Processor</a>
+          </li>
+          <li>
             <a href="/image-compressor" class="hover:text-blue-600 transition-colors">
               Image Compressor
             </a>
@@ -66,7 +70,13 @@ import { siteConfig } from '../site.config';
         </ul>
       </div>
 
-      {/* Trust & Legal */}
+    {/* Editing tools */}
+      <div class="space-y-2.5">
+        <h4 class="font-semibold text-slate-900 uppercase tracking-wider text-[11px]">Editing &amp; design</h4>
+        <ul class="space-y-2">
+          {editors.map(({tool}) => <li><a href={tool.slug} class="hover:text-blue-600">{tool.headline}</a></li>)}
+        </ul>
+      </div>
       <div class="space-y-2.5">
         <h4 class="font-semibold text-slate-900 uppercase tracking-wider text-[11px]">
           Trust &amp; Legal
@@ -97,9 +107,15 @@ import { siteConfig } from '../site.config';
     </div>
 
     {/* Bottom Copyright & Guarantee */}
-    <div class="pt-8 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-slate-500">
+    <div class="sm:hidden flex flex-wrap gap-x-6">
+      <a class="inline-flex items-center min-h-12" href="/#all-tools">All tools</a>
+      <a class="inline-flex items-center min-h-12" href="/privacy">Privacy</a>
+      <a class="inline-flex items-center min-h-12" href="/terms">Terms</a>
+      <a class="inline-flex items-center min-h-12" href="/contact">Contact</a>
+    </div>
+    <div class="pt-4 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-4 text-slate-500">
       <div>
-        &copy; {new Date().getFullYear()} ImageTool. Built for privacy, speed, and discoverability.
+        &copy; {new Date().getFullYear()} ImageTool
       </div>
       <div class="flex items-center gap-4">
         <a

@@ -1,15 +1,251 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+}
+@theme {
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Roboto, system-ui, sans-serif;
+}
+:root {
+  --page: #fff;
+  --ink: #16181e;
+  --muted: #62676f;
+  --line: #e3e5e9;
+  --subtle: #f7f8fa;
+  --active: #18191c;
+  --inverse: #fff;
+  --accent: #2d53d8;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #121417;
+  --ink: #f1f3f8;
+  --muted: #b2b7c2;
+  --line: #34383f;
+  --subtle: #1b1e23;
+  --active: #f5f6fa;
+  --inverse: #14161b;
+  --accent: #96afff;
+  --color-slate-800: #eef1f4;
+  --color-slate-700: #d7dbe4;
+  --color-slate-600: #c7cad6;
+  --color-slate-500: #b3b8c3;
+  --color-slate-400: #9398a3;
+  --color-slate-300: #555d68;
+  --color-slate-200: #383e49;
+  --color-slate-100: #2a2e36;
+  --color-slate-50: #21252c;
+}
 @layer base {
   html {
-    scroll-behavior: smooth;
-    background-color: #f1f3ff;
-    color: #111827;
-    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    scroll-padding-top: 5rem;
+    font-family: var(--font-sans);
+    background: var(--page);
+    color: var(--ink);
   }
-
   body {
-    background: linear-gradient(180deg, #eff2ff 0%, #f5f7ff 45%, #f8f9fc 100%);
-    color: #111827;
+    background: var(--page);
+  }
+  button,
+  a,
+  input,
+  select {
+    touch-action: manipulation;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid #6388ff;
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+}
+.shell {
+  width: min(1140px, 92%);
+  margin-inline: auto;
+}
+.site-bar {
+  background: var(--page);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  color: var(--ink);
+}
+.site-bar nav,
+.site-links,
+.site-actions,
+.site-bar a,
+.site-bar button {
+  display: flex;
+  align-items: center;
+}
+.site-bar nav {
+  min-height: 72px;
+  justify-content: space-between;
+  gap: 12px;
+  position: relative;
+}
+.site-bar a,
+.site-bar button {
+  min-height: 48px;
+  justify-content: center;
+}
+.site-bar button {
+  width: 48px;
+}
+.brand {
+  font-size: 1.375rem;
+  letter-spacing: -0.045em;
+  font-weight: 750;
+  gap: 10px;
+}
+.site-links {
+  gap: 32px;
+  font-size: 0.96875rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.site-links [aria-current],
+.site-bar :is(button, a):hover,
+.saved-link[data-active] {
+  color: var(--accent);
+}
+.site-actions {
+  gap: 10px;
+  font-weight: 550;
+  font-size: 0.9375rem;
+}
+.site-actions .saved-link {
+  gap: 8px;
+}
+.site-actions .saved-link[data-active] svg {
+  fill: currentColor;
+}
+.site-bar .menu-btn,
+.theme-btn .sun,
+html[data-theme='dark'] .theme-btn .moon {
+  display: none;
+}
+html[data-theme='dark'] .theme-btn .sun {
+  display: block;
+}
+html[data-theme='dark'] :is(.text-slate-900, .text-slate-950) {
+  color: var(--ink);
+}
+/* Keep preview backgrounds and color swatches independent of the interface theme. */
+html[data-theme='dark']
+  :is(.bg-white, .bg-white\/80, .bg-\[\#f8f9fc\], .it-editor):not(
+    .aspect-square,
+    [title='white'],
+    [title='transparent']
+  ) {
+  background-color: var(--subtle);
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-theme='dark'] :is(.bg-blue-50, .bg-blue-100, .bg-indigo-50) {
+  background-color: #253251;
+  color: #c5d6ff;
+}
+html[data-theme='dark'] :is(.text-blue-600, .text-blue-700, .text-blue-800) {
+  color: var(--accent);
+}
+html[data-theme='dark'] .it-editor :is(.it-panel, .it-stage) {
+  background: var(--page);
+}
+html[data-theme='dark'] .it-editor :is(p:not([role='alert']), output) {
+  color: var(--muted);
+}
+html[data-theme='dark'] .it-editor :is(button:not(.it-save), select, input) {
+  color: var(--ink);
+  background-color: var(--subtle);
+  border-color: #454c57;
+}
+html[data-theme='dark'] .it-editor :is(button[aria-pressed='true'], button:not(.it-save):hover, .it-drop) {
+  color: #c9dbff;
+  background-color: #253251;
+  border-color: #7391e7;
+}
+html[data-theme='dark'] .it-editor .it-drop span {
+  color: #c9dbff;
+}
+html[data-theme='dark'] .it-editor p[role='alert'] {
+  color: #ff998a;
+}
+@media (max-width: 940px) {
+  .site-bar nav {
+    flex-wrap: wrap;
+    min-height: 62px;
+    gap: 0;
+  }
+  .brand {
+    font-size: 1.1875rem;
+    gap: 7px;
+  }
+  .brand img {
+    width: 32px;
+    height: 32px;
+  }
+  .site-actions {
+    gap: 0;
+    margin-right: -8px;
+  }
+  .site-bar .menu-btn {
+    display: flex;
+  }
+  .saved-link {
+    width: 48px;
+  }
+  .saved-link span,
+  .site-links {
+    display: none;
+  }
+  .site-bar.expanded .site-links {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4px;
+    padding: 10px 18px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    box-shadow: 0 12px 30px #0002;
+    background: var(--page);
+  }
+  .site-links a {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 640px) {
+  #main-content input:not([type='range'], [type='checkbox'], [type='radio']),
+  #main-content textarea,
+  #main-content select {
+    font-size: 1rem;
+  }
+  #main-content :is(.it-editor, .utility) button {
+    min-height: 48px;
+  }
+  #main-content .it-editor label {
+    font-size: 0.9375rem;
+  }
+}
+@media (max-width: 340px) {
+  .site-bar nav {
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-size: 1.0625rem;
   }
 }

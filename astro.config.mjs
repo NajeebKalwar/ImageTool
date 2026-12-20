@@ -172,6 +172,8 @@ export default defineConfig({
       external: ['@huggingface/transformers', 'onnxruntime-web'],
     },
     optimizeDeps: {
+      // Prepare the lazy converters before a file is opened so Vite won't reload mid-conversion.
+      include: ['ooxml-pages/pdf', 'pdfjs-dist', 'docx', 'pptxgenjs', 'tesseract.js', 'qrcode', '@mediapipe/tasks-vision'],
       exclude: ['@huggingface/transformers', 'onnxruntime-web'],
     },
     server: {

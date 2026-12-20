@@ -1,4 +1,7 @@
 import type { ToolDefinition } from './schema';
+import { editors } from './editors';
+import { utilityTools } from './utilities';
+import { passportTool } from './passport';
 import {
   BACKGROUND_REMOVAL_BENCHMARKS,
   COMPRESSION_BENCHMARKS,
@@ -369,6 +372,36 @@ export const TOOLS: readonly ToolDefinition[] = [
       },
     ],
   },
+  {
+    id: 'batch-image-processor',
+    slug: '/batch-image-processor',
+    title: 'Free Batch Image Resizer, Compressor and Converter',
+    headline: 'Batch Image Processor',
+    description: 'Resize, compress and rename images in bulk. Export WebP, JPEG, PNG, AVIF and ICO files together in one ZIP, directly in your browser.',
+    tagline: 'Resize and rename a whole set of images. Choose multiple formats and save everything in one ZIP.',
+    category: 'convert',
+    applicationCategory: 'MultimediaApplication',
+    operatingSystem: 'Any (Web Browser)',
+    steps: [
+      {title: 'Add images', description: 'Choose still PNG, JPEG, WebP or AVIF files up to 50 MB and 25 megapixels each.'},
+      {title: 'Set your exports', description: 'Choose formats, size and quality. Add a name to number the files in selection order.'},
+      {title: 'Download the results', description: 'Select Process batch. Download individual files or collect successful exports in one ZIP.'},
+    ],
+    features: [],
+    howItWorks: {
+      summary: 'A browser worker processes one source at a time. You can stop the batch and keep completed files.',
+      technicalDetails: 'Fit inside preserves proportions without enlarging. Center crop fills the exact size. ICO always uses the full original with transparent padding.',
+      privacyGuarantee: 'Image processing and ZIP creation happen locally on your device.',
+    },
+    faqs: [
+      {question:'Will every output be smaller?',answer:'Size depends on the image and format. Lower the quality for JPEG, WebP or AVIF, or reduce the dimensions. PNG and ICO ignore the quality slider.'},
+      {question:'What happens to duplicate filenames?',answer:'A numeric suffix keeps both copies in the ZIP. A series name gives every input a unique number.'},
+      {question:'Are animation and metadata preserved?',answer:'This tool exports still images. It does not copy original EXIF or GPS data.'},
+    ],
+  },
+  ...editors.map(({ tool }) => tool),
+  ...utilityTools,
+  passportTool,
 ] as const;
 
 export function getAllTools(): readonly ToolDefinition[] {

@@ -1,0 +1,14 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ToolPageContent from '../components/ToolPageContent.astro';
+import BatchProcessor from '../components/BatchProcessor';
+import { getToolBySlug } from '../content/tools';
+import { generateToolJsonLd } from '../lib/json-ld';
+
+const tool = getToolBySlug('/batch-image-processor')!;
+---
+<Layout title={tool.title} description={tool.description} path={tool.slug} jsonLd={generateToolJsonLd(tool, Astro.site!)}>
+  <ToolPageContent tool={tool}>
+    <BatchProcessor client:load />
+  </ToolPageContent>
+</Layout>

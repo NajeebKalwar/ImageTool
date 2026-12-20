@@ -1,352 +1,144 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import ToolExample from '../components/ToolExample.astro';
 import { siteConfig } from '../site.config';
-
-const websiteSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'WebSite',
-  name: siteConfig.name,
-  url: Astro.site ? new URL('/', Astro.site).href : 'https://imagetool.example',
-  description: 'Resize, compress, convert, enhance, and upscale images with privacy-first tools that process your images directly in your browser.',
-};
+import { categories, directory, searchable } from '../content/directory';
+import '../styles/directory.css';
+const description='Edit photos, convert Word and PowerPoint files, organize PDFs and scan text with free tools that run on your device.';
+const websiteSchema = {'@context':'https://schema.org','@type':'WebSite',name:siteConfig.name,url: new URL('/', Astro.site!).href, description};
 ---
-
-<Layout
-  title="Free Online Image Tools"
-  description="Resize, compress, convert, enhance, and upscale images with privacy-first tools that process your images directly in your browser."
-  path="/"
-  jsonLd={websiteSchema}
->
-  <main id="main-content" class="max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-20">
-    {/* Centered Hero */}
-    <header class="text-center max-w-2xl mx-auto space-y-4">
-      <h1 class="text-4xl sm:text-5xl font-bold text-slate-900 tracking-tight">
-        Private Browser Image Tools
-      </h1>
-      <p class="text-base sm:text-lg text-slate-600 leading-relaxed">
-        Remove backgrounds, upscale photos, resize, and convert formats instantly in your browser.
-        100% client-side processing with zero server uploads.
-      </p>
-      <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
-        <a
-          href="/background-remover"
-          class="px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors shadow-xs"
-        >
-          Open Background Remover
-        </a>
-        <a
-          href="/webp-converter"
-          class="px-5 py-2.5 rounded-lg bg-white border border-blue-200 hover:border-blue-500 text-slate-800 hover:text-blue-600 text-sm font-semibold transition-colors"
-        >
-          Open Image Converter
-        </a>
-      </div>
-    </header>
-
-    {/* Section 1: All Tools */}
-    <section id="all-tools" class="space-y-10">
-      {/* AI Neural Tools */}
-      <div class="space-y-4">
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-blue-600" />
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            On-Device AI Neural Tools (WebGPU / WASM)
-          </h2>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {/* Background Remover Card */}
-          <a
-            href="/background-remover"
-            class="group block p-6 bg-[#f8f9fc] hover:bg-white rounded-xl border border-slate-200/90 hover:border-blue-400 transition-all shadow-2xs hover:shadow-md"
-          >
-            <div class="w-9 h-9 mb-4 bg-blue-600 rounded-lg flex items-center justify-center text-white group-hover:scale-105 transition-transform">
-              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-              </svg>
-            </div>
-            <div class="flex items-center gap-2 mb-2">
-              <h3 class="text-lg font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
-                AI Background Remover
-              </h3>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-700 font-semibold uppercase">
-                WebGPU AI
-              </span>
-            </div>
-            <p class="text-xs text-slate-600 leading-relaxed">
-              Cut out objects, architecture, products, and portraits using BiRefNet-lite &amp; MODNet with zero cloud uploads.
-            </p>
-            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 mt-4 group-hover:translate-x-1 transition-transform">
-              Open Background Remover &rarr;
-            </span>
-          </a>
-
-          {/* AI Image Upscaler Card */}
-          <a
-            href="/image-upscaler"
-            class="group block p-6 bg-[#f8f9fc] hover:bg-white rounded-xl border border-slate-200/90 hover:border-blue-400 transition-all shadow-2xs hover:shadow-md"
-          >
-            <div class="w-9 h-9 mb-4 bg-blue-600 rounded-lg flex items-center justify-center text-white group-hover:scale-105 transition-transform">
-              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-            </div>
-            <div class="flex items-center gap-2 mb-2">
-              <h3 class="text-lg font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
-                AI Image Upscaler
-              </h3>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-700 font-semibold uppercase">
-                Tiled AI
-              </span>
-            </div>
-            <p class="text-xs text-slate-600 leading-relaxed">
-              Enlarge images 2x or 4x with zero-seam tiled super-resolution (Swin2SR). 100% on-device inference.
-            </p>
-            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 mt-4 group-hover:translate-x-1 transition-transform">
-              Open Upscaler Tool &rarr;
-            </span>
-          </a>
-
-          {/* AI Image Workflow Studio Card */}
-          <a
-            href="/image-workflow"
-            class="group block p-6 bg-[#f8f9fc] hover:bg-white rounded-xl border border-slate-200/90 hover:border-blue-400 transition-all shadow-2xs hover:shadow-md"
-          >
-            <div class="w-9 h-9 mb-4 bg-blue-600 rounded-lg flex items-center justify-center text-white group-hover:scale-105 transition-transform">
-              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-              </svg>
-            </div>
-            <div class="flex items-center gap-2 mb-2">
-              <h3 class="text-lg font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
-                AI Workflow Studio
-              </h3>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-700 font-semibold uppercase">
-                LangChain
-              </span>
-            </div>
-            <p class="text-xs text-slate-600 leading-relaxed">
-              Automate compound workflows: cutout + studio padding + super-resolution + WebP compression in turnkey recipes.
-            </p>
-            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 mt-4 group-hover:translate-x-1 transition-transform">
-              Open Workflow Studio &rarr;
-            </span>
-          </a>
-        </div>
-      </div>
-
-      {/* Optimization Tools */}
-      <div class="space-y-4">
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-blue-600" />
-          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Client-Side Optimization Tools (Web Worker)
-          </h2>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {/* Image Compressor Card */}
-          <a
-            href="/image-compressor"
-            class="group block p-6 bg-[#f8f9fc] hover:bg-white rounded-xl border border-slate-200/90 hover:border-blue-400 transition-all shadow-2xs hover:shadow-md"
-          >
-            <div class="w-9 h-9 mb-4 bg-blue-600 rounded-lg flex items-center justify-center text-white group-hover:scale-105 transition-transform">
-              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-              </svg>
-            </div>
-            <div class="flex items-center gap-2 mb-2">
-              <h3 class="text-lg font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
-                Image Compressor
-              </h3>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600 font-semibold uppercase">
-                Worker
-              </span>
-            </div>
-            <p class="text-xs text-slate-600 leading-relaxed">
-              Shrink image file size up to 85% with visually lossless WebP and JPEG compression. Zero quality loss.
-            </p>
-            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 mt-4 group-hover:translate-x-1 transition-transform">
-              Open Compressor &rarr;
-            </span>
-          </a>
-
-          {/* WebP Converter Card */}
-          <a
-            href="/webp-converter"
-            class="group block p-6 bg-[#f8f9fc] hover:bg-white rounded-xl border border-slate-200/90 hover:border-blue-400 transition-all shadow-2xs hover:shadow-md"
-          >
-            <div class="w-9 h-9 mb-4 bg-blue-600 rounded-lg flex items-center justify-center text-white group-hover:scale-105 transition-transform">
-              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-              </svg>
-            </div>
-            <div class="flex items-center gap-2 mb-2">
-              <h3 class="text-lg font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
-                Image Converter
-              </h3>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600 font-semibold uppercase">
-                Batch
-              </span>
-            </div>
-            <p class="text-xs text-slate-600 leading-relaxed">
-              Batch convert PNG and JPEG photos to WebP, or convert WebP back to PNG and JPEG with one click.
-            </p>
-            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 mt-4 group-hover:translate-x-1 transition-transform">
-              Open Converter &rarr;
-            </span>
-          </a>
-
-          {/* Image Resizer Card */}
-          <a
-            href="/image-resizer"
-            class="group block p-6 bg-[#f8f9fc] hover:bg-white rounded-xl border border-slate-200/90 hover:border-blue-400 transition-all shadow-2xs hover:shadow-md"
-          >
-            <div class="w-9 h-9 mb-4 bg-blue-600 rounded-lg flex items-center justify-center text-white group-hover:scale-105 transition-transform">
-              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
-              </svg>
-            </div>
-            <div class="flex items-center gap-2 mb-2">
-              <h3 class="text-lg font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
-                Image Resizer
-              </h3>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600 font-semibold uppercase">
-                Worker
-              </span>
-            </div>
-            <p class="text-xs text-slate-600 leading-relaxed">
-              Scale pixel dimensions, preserve aspect ratios, adjust compression quality, and convert formats.
-            </p>
-            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 mt-4 group-hover:translate-x-1 transition-transform">
-              Open Resizer Tool &rarr;
-            </span>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    {/* How It Works Section */}
-    <section id="how-it-works" class="space-y-8">
-      <div class="text-center max-w-xl mx-auto space-y-2">
-        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-          How It Works
-        </h2>
-        <p class="text-sm text-slate-600">
-          Process images instantly in your browser, no uploads, no tracking.
-        </p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-4xl mx-auto">
-        <div class="bg-[#f8f9fc] border border-slate-200/90 rounded-xl p-5 flex items-start gap-3.5 shadow-2xs">
-          <span class="w-7 h-7 rounded-lg bg-blue-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
-            1
-          </span>
-          <div>
-            <h3 class="text-sm font-bold text-slate-900 mb-1">Upload your image</h3>
-            <p class="text-xs text-slate-600 leading-relaxed">
-              Drag and drop or browse to select your photo directly in the browser.
-            </p>
-          </div>
-        </div>
-
-        <div class="bg-[#f8f9fc] border border-slate-200/90 rounded-xl p-5 flex items-start gap-3.5 shadow-2xs">
-          <span class="w-7 h-7 rounded-lg bg-blue-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
-            2
-          </span>
-          <div>
-            <h3 class="text-sm font-bold text-slate-900 mb-1">Pick tool &amp; settings</h3>
-            <p class="text-xs text-slate-600 leading-relaxed">
-              Choose AI cutout, upscaling, dimensions, or modern WebP formats.
-            </p>
-          </div>
-        </div>
-
-        <div class="bg-[#f8f9fc] border border-slate-200/90 rounded-xl p-5 flex items-start gap-3.5 shadow-2xs">
-          <span class="w-7 h-7 rounded-lg bg-blue-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
-            3
-          </span>
-          <div>
-            <h3 class="text-sm font-bold text-slate-900 mb-1">Process and download</h3>
-            <p class="text-xs text-slate-600 leading-relaxed">
-              One click to run locally in Web Workers, one click to download.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    {/* Our Features Section */}
-    <section id="our-features" class="space-y-8">
-      <div class="text-center max-w-xl mx-auto space-y-2">
-        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-          Our features
-        </h2>
-        <p class="text-sm text-slate-600">
-          No uploads. No waiting. Just fast, private processing.
-        </p>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 max-w-2xl mx-auto">
-        <div class="bg-[#f8f9fc] border border-slate-200/90 rounded-xl p-6 text-center shadow-2xs">
-          <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center mx-auto mb-3">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
-          </div>
-          <h3 class="text-sm font-bold text-slate-900 mb-1">Instant conversion</h3>
-          <p class="text-xs text-slate-600">No server uploads.</p>
-        </div>
-
-        <div class="bg-[#f8f9fc] border border-slate-200/90 rounded-xl p-6 text-center shadow-2xs">
-          <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center mx-auto mb-3">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
-          </div>
-          <h3 class="text-sm font-bold text-slate-900 mb-1">Private and secure</h3>
-          <p class="text-xs text-slate-600">Your files never leave your device.</p>
-        </div>
-
-        <div class="bg-[#f8f9fc] border border-slate-200/90 rounded-xl p-6 text-center shadow-2xs">
-          <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center mx-auto mb-3">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-            </svg>
-          </div>
-          <h3 class="text-sm font-bold text-slate-900 mb-1">Optimized for developers</h3>
-          <p class="text-xs text-slate-600">Modern formats ready for production.</p>
-        </div>
-
-        <div class="bg-[#f8f9fc] border border-slate-200/90 rounded-xl p-6 text-center shadow-2xs">
-          <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center mx-auto mb-3">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
-            </svg>
-          </div>
-          <h3 class="text-sm font-bold text-slate-900 mb-1">Simple, clean UI</h3>
-          <p class="text-xs text-slate-600">Minimal steps, maximum efficiency.</p>
-        </div>
-      </div>
-    </section>
-
-    {/* Privacy Guarantee Banner */}
-    <section class="max-w-4xl mx-auto p-6 bg-[#f8f9fc] rounded-xl border border-slate-200/90 shadow-2xs">
-      <div class="flex items-start gap-4">
-        <div class="w-10 h-10 shrink-0 bg-blue-600 rounded-lg flex items-center justify-center text-white">
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-          </svg>
-        </div>
-        <div>
-          <h3 class="text-base font-bold text-slate-900 mb-1">
-            Privacy Architecture Guarantee (P-01 to P-04)
-          </h3>
-          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            Your images are processed entirely inside background Web Workers and on-device WebGPU/WASM neural runtimes. No image data or pixel buffers are ever uploaded or processed on external cloud servers.
-          </p>
-        </div>
-      </div>
-    </section>
-  </main>
+<Layout title="Free Image and Document Tools" description={description} path="/" jsonLd={websiteSchema}>
+ <main id="main-content" class="directory shell">
+  <section id="all-tools" aria-label="Tool directory">
+   <div class="directory-heading">
+    <h1>Image &amp; document tools</h1>
+    <span><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>Free to use. Files stay on your device.</span>
+   </div>
+   <div class="finder" role="search">
+    <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+    <input type="search" id="tool-search" aria-label="Search tools" placeholder="Search tools..." autocomplete="off"/>
+    <button id="clear-query" aria-label="Clear search" hidden>×</button>
+    <kbd aria-hidden="true">/</kbd>
+   </div>
+   <div class="filters" id="categories" role="group" aria-label="Filter tools">
+    {categories.map((name,i)=><button aria-pressed={i===0?'true':'false'} data-filter={name}>{name}</button>)}
+    <button class="more-categories" aria-expanded="false" aria-controls="categories">More <span aria-hidden="true">⌄</span></button>
+   </div>
+   <div class="result-line">
+    <h2 aria-live="polite" id="result-label">{directory.length} tools</h2>
+    <button hidden id="clear-recent">Clear recent</button>
+    <button hidden id="reset-filter">Show all tools</button>
+   </div>
+   <div class="tool-grid">
+    {directory.map(row=>{
+     const [id,title,description,groups]=row;
+     return <article class="tool-card" data-tool={id} data-groups={groups} data-text={searchable(row)}>
+      <a href={'/'+id}>
+       <div class="example"><ToolExample id={id}/></div>
+       <h3>{title}</h3><p>{description}</p>
+      </a>
+      <button type="button" class="heart" aria-label={'Favorite '+title} aria-pressed="false">
+       <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M12 21 3.7 12.6C-1.8 6.8 6.6-1 12 5.7 17.4-1 25.8 6.8 20.3 12.6Z"/></svg>
+      </button>
+     </article>
+    })}
+   </div>
+   <div id="no-tools" hidden><h3></h3><p></p></div>
+  </section>
+  <section id="how-it-works">
+   <h2>How it works</h2>
+   <ol>
+    <li><h3>Choose a tool</h3><p>Search for a task or browse the examples. Tap the heart to save a favorite.</p></li>
+    <li><h3>Open a file</h3><p>Choose a photo or document. Some tools download a model the first time you use them.</p></li>
+    <li><h3>Save a copy</h3><p>Check your result and download it. Your original file stays unchanged.</p></li>
+   </ol>
+  </section>
+ </main>
 </Layout>
+<script>
+ import {categories,matches,readList,writeList,type Filter} from '../content/directory';
+ const search=document.querySelector<HTMLInputElement>('#tool-search')!;
+ const desktop=window.matchMedia('(min-width: 720px)');
+ const hint=()=>{ search.placeholder=desktop.matches?'Search for PDF, Word, OCR, crop or resize':'Search PDF, photos, OCR…'; };
+ hint();
+ desktop.addEventListener('change',hint);
+ const filters=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter]'));
+ const more=document.querySelector<HTMLButtonElement>('.more-categories')!;
+ const expand=(open:boolean)=>{
+  more.parentElement!.classList.toggle('is-open',open);
+  more.setAttribute('aria-expanded',String(open));
+  more.querySelector('span')!.textContent=open?'⌃':'⌄';
+ };
+ more.onclick=()=>expand(more.getAttribute('aria-expanded')!=='true');
+ const cards=Array.from(document.querySelectorAll<HTMLElement>('[data-tool]'));
+ const empty=document.getElementById('no-tools')!;
+ const clear=document.getElementById('clear-query')!;
+ const reset=document.getElementById('reset-filter')!;
+ const clearRecent=document.getElementById('clear-recent')!;
+ const favoriteLink=document.querySelector<HTMLAnchorElement>('.saved-link')!;
+ let favorites=readList('favorites');
+ let recent=readList('recent');
+ let category:Filter='All tools';
+ function display(){
+  const query=search.value.trim();
+  const phrase=query.toLowerCase().replaceAll('-',' ');
+  clear.hidden=!query;
+  let total=0;
+  for(const button of filters)button.setAttribute('aria-pressed',String(button.dataset.filter===category));
+  favoriteLink.toggleAttribute('data-active',category==='Favorites');
+  for(const card of cards){
+   const id=card.dataset.tool!;
+   const saved=favorites.includes(id);
+   const index=recent.indexOf(id);
+   const inCategory=category==='All tools'||(category==='Favorites'?saved:category==='Recent'?index>=0:card.dataset.groups!.split('|').includes(category));
+   card.querySelector('button')!.setAttribute('aria-pressed',String(saved));
+   card.style.order=category==='Recent'?String(index):phrase&&
+     (id.replaceAll('-',' ')===phrase||card.querySelector('h3')!.textContent!.toLowerCase()===phrase)?'-1':'';
+   card.hidden=!inCategory||!matches(card.dataset.text!,query);
+   if(!card.hidden)total++;
+  }
+  const prefix=category==='All tools'?'':category+' · ';
+  document.getElementById('result-label')!.textContent=prefix+total+(total===1?' tool':' tools');
+  clearRecent.hidden=category!=='Recent'||!recent.length;
+  reset.hidden=category!=='Favorites'&&total>0;
+  empty.hidden=total>0;
+  const [heading,detail]=!query&&category==='Favorites'?['No favorites yet','Tap the heart on a tool to keep it here.']:!query&&category==='Recent'?['No recent tools yet','The tools you open will appear here.']:['No matching tools','Try a shorter search or show all tools.'];
+  empty.querySelector('h3')!.textContent=heading;
+  empty.querySelector('p')!.textContent=detail;
+ }
+ function select(next:Filter){
+  category=next;search.value='';display();
+  expand(filters.slice(3).some(button=>button.dataset.filter===category));
+ }
+ function fromHash(){
+  const hash=location.hash;
+  select(hash==='#documents'?'Documents':hash==='#favorites'?'Favorites':hash==='#editing-tools'?'Edit':hash==='#recent'?'Recent':'All tools');
+  if(['#documents','#editing-tools','#favorites','#recent','#all-tools'].includes(hash))window.scrollTo(0,0);
+ }
+ function choose(next:Filter){
+  history.replaceState(null,'',location.pathname+location.search+(next==='Documents'?'#documents':next==='Favorites'?'#favorites':next==='Recent'?'#recent':''));
+  select(next);
+ }
+ for(const card of cards){
+  const id=card.dataset.tool!;
+  card.querySelector('button')!.onclick=()=>{
+   favorites=favorites.includes(id)?favorites.filter(item=>item!==id):[...favorites,id];
+   writeList('favorites',favorites);
+   display();
+  };
+ }
+ filters.forEach((button,i)=>button.onclick=()=>choose(categories[i]));
+ clear.onclick=()=>{search.value='';search.focus();display()};
+ clearRecent.onclick=()=>{recent=[];writeList('recent',[]);display()};
+ reset.onclick=()=>choose('All tools');
+ search.oninput=display;
+ document.addEventListener('keydown',e=>{
+  if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&document.activeElement!==search){e.preventDefault();search.focus()}
+ });
+ favoriteLink.onclick=e=>{e.preventDefault();choose('Favorites');window.scrollTo(0,0)};
+ window.addEventListener('hashchange',fromHash);
+ function refresh(){favorites=readList('favorites');recent=readList('recent');display()}
+ window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
+ window.addEventListener('storage',refresh);
+ fromHash();
+</script>

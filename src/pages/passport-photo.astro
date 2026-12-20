@@ -1,0 +1,12 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ToolPageContent from '../components/ToolPageContent.astro';
+import PassportPhoto from '../components/PassportPhoto';
+import { passportTool as tool } from '../content/passport';
+import { generateToolJsonLd } from '../lib/json-ld';
+---
+<Layout title={tool.title} description={tool.description} path={tool.slug} jsonLd={generateToolJsonLd(tool, Astro.site!)}>
+  <ToolPageContent tool={tool}>
+    <PassportPhoto client:load />
+  </ToolPageContent>
+</Layout>
